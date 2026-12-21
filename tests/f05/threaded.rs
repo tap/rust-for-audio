@@ -248,6 +248,29 @@ fn superseded_and_cancelled_offers_preserve_continuation() {
 }
 
 #[test]
+fn rejected_request_still_supersedes_a_pending_offer() {
+    for reason in ["bytes", "count"] {
+        let (mut worker, boundary) = pair();
+        let (handle, tick) = stepped(boundary);
+        let a = worker.offer(40);
+        assert_eq!(tick(), (a, 1));
+        assert_eq!(worker.collect(), (Reply::Installed(a), None));
+        // Keep an unfinished job charged to isolate count from byte pressure.
+        let held = (reason == "count").then(|| worker.prepare(10).unwrap());
+        let b = worker.offer(40);
+        let cost = if held.is_some() { 1 } else { 21 };
+        assert_eq!(worker.prepare(cost).err(), Some(reason));
+        assert_eq!(tick(), (a, 2));
+        assert_eq!(worker.collect(), (Reply::Stale(b), Some((b, 0))));
+        if let Some(owner) = held {
+            worker.release(owner);
+        }
+        drop(tick);
+        worker.shutdown(handle);
+    }
+}
+
+#[test]
 fn full_return_defers_install_and_shutdown_reclaims_all_slots() {
     let (mut worker, boundary) = pair();
     let (handle, tick) = stepped(boundary);
