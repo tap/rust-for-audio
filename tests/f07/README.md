@@ -117,7 +117,8 @@ the renderer blocks. The cause of the earlier delay remains uncertain.
 | 1,000.3 | 20 / 18 | 0.9 / 3.1 | 20.3 | 0.7 / 3.1 | 1,090 |
 | 2,000.3 | 39 / 37 | 3.2 / 3.6 | 11.2 | 2.8 / 0.1 | 1,850 |
 
-Both reached 2 payloads / 2,048 B, two cancellations and zero stale
+Through pull 2 both reported 2 payloads / 2,048 B. Later transfers were
+missing from that peak. Both runs had two cancellations and zero stale
 displays. Worker edit plus rebind stayed within the exploratory 25 ms
 budget. Age and resume to DOM update stayed within 100 ms. CPU is the
 difference in summed Chromium renderer process times from
@@ -129,3 +130,50 @@ Keep F07 open. No audio load or underrun counter, paint timing, packaged
 host, assistive technology, analysis windows, fades or real port switches
 were exercised. The Rust, book, native and release checks are outside this
 isolated browser experiment.
+
+### Review corrections on top of `7c72897`
+
+**AUD-F07-UI-08.** The worker measures each detached transfer, including
+the cancelled one at restart. The page acknowledges pull 4 separately and
+waits for one final summary before asserting the whole run's peaks. This
+also counts replacements when sampling on demand after the stall.
+
+**AUD-F07-UI-09.** Check the expected pull, generation, root, port, epoch
+and rate on all four replies, including the two rejected replies. Challenge
+the receiver with an otherwise current reply carrying an old pull ID and
+a 256-sample view backed by 4,096 bytes. Use the worker and page
+[time origins](https://www.w3.org/TR/hr-time-3/#time-origin) plus their
+monotonic readings. Require finite ages, no negative tolerance and at most
+100 ms for display. Test zero, both sides of the limit, negative and
+nonfinite values. Even a discarded reply must have a valid timestamp.
+
+The five replay commands above passed with combined digest
+`8803b2898bf6871f933c3bd1288c71f96f84602c968ccef493a5e3124304bc3a`.
+Same host and tools. Both whole runs peaked at 2 payloads / 2,048 bytes
+with two cancellations and zero stale displays. CPU again exceeded the
+virtual ceiling. The scope limits above remain.
+
+| Blocked ms | Timer ticks / replacements | Edit / completion past due ms | Resume to display ms | Current / reopened age ms | Renderer CPU ms |
+| --- | --- | --- | --- | --- | --- |
+| 1,006.9 | 20 / 19 | 8.2 / 9.6 | 4.5 | 2.1 / 0.2 | 1,160 |
+| 2,000.0 | 40 / 39 | 1.1 / 4.8 | 43.2 | 37.4 / 0.8 | 1,940 |
+
+All four temporary mutants failed on the expected checks during the first
+stall. Replay from the repository root with Playwright also resolvable by
+Node from the temporary directory.
+
+```bash
+set -eu
+temp=$(mktemp -d)
+cp tests/f07/{model.js,probe.js} "$temp"
+check_mutant() {
+  cp tests/f07/{renderer.cjs,producer.js} "$temp"
+  sed -i "$2" "$temp/$1"
+  if node "$temp/renderer.cjs" >"$temp/log" 2>&1; then echo "unexpected pass"; exit 1; fi
+  grep -F "$3" "$temp/log" || { cat "$temp/log"; exit 1; }
+}
+check_mutant producer.js '/const buffer = token/i\  if (pull === 3) token.samples = new Float32Array(new ArrayBuffer(4096), 0, 256);' '4096 !== 2048'
+check_mutant renderer.cjs 's/pending === pull && //' 'Accepted wrong pull'
+check_mutant renderer.cjs 's/frame.samples.buffer.byteLength === 1024 && //' 'Accepted oversized backing store'
+check_mutant producer.js '/const buffer = token/i\  if (pull === 4) token.time += 100000;' 'Invalid age on pull 4'
+```

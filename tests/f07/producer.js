@@ -20,6 +20,14 @@ function measure() {
 }
 
 onmessage = ({ data: { pull, ack } }) => {
+  // Final acknowledgement has no new pull. Include the last transfer's peak.
+  if (pull === undefined && ack === 4 && flight?.id === ack) {
+    p.deliver(token, now());
+    token = flight = undefined;
+    measure();
+    postMessage({ summary: metrics });
+    return;
+  }
   if (pull !== last + 1 || ack !== flight?.id) throw Error("Pull without credit");
   if (token) p.deliver(token, now());
   token = flight = undefined;
@@ -49,7 +57,7 @@ onmessage = ({ data: { pull, ack } }) => {
   if (!token) throw Error("No snapshot for pull " + pull);
   const buffer = token.samples.buffer;
   flight = { id: pull, bytes: buffer.byteLength };
-  postMessage({ pull, frame: token, metrics }, [buffer]);
+  postMessage({ pull, frame: token }, [buffer]);
   if (buffer.byteLength) throw Error("Expected transfer");
   measure();
   if (pull === 3) {

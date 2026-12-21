@@ -23,19 +23,27 @@ async function exercise(stall) {
     return reply;
   }
   const target = { generation: 1, node: 1, port: "Out", rate: 48000, epoch: 1 };
+  function expectIdentity({ pull, frame }, id, generation, epoch, rate) {
+    if (pull !== id || frame.generation !== generation || frame.epoch !== epoch ||
+        frame.rate !== rate || frame.node !== 1 || frame.port !== "Out")
+      throw Error("Unexpected identity on pull " + id);
+  }
   function valid({ pull, frame }, time) {
+    const age = time - frame.time;
     return pending === pull && Object.keys(target).every(k => frame[k] === target[k]) &&
       frame.samples instanceof Float32Array && frame.samples.length === 256 &&
-      frame.samples.buffer.byteLength === 1024 && time - frame.time <= 100;
+      frame.samples.buffer.byteLength === 1024 && Number.isFinite(age) && age >= 0 && age <= 100;
   }
   function consume(reply) {
     const time = now();
+    const age = time - reply.frame.time;
+    if (!Number.isFinite(age) || age < 0) throw Error("Invalid age on pull " + reply.pull);
     if (valid(reply, time)) {
       const f = reply.frame;
       view.textContent = [f.generation, f.epoch, f.rate, f.samples[0]].join("/");
     }
     pending = undefined;
-    return { display: view.textContent, age: time - reply.frame.time };
+    return { display: view.textContent, age };
   }
   try {
     if (await next() !== "ready") throw Error("Worker startup");
@@ -47,28 +55,44 @@ async function exercise(stall) {
     const resumed = now();
     target.generation = 2;
     const a = await first;
+    expectIdentity(a, 1, 1, 1, 48000);
     // Isolate generation by testing against acquisition time as well.
     if (valid(a, a.frame.time)) throw Error("Generation alias");
     const stale = consume(a);
     const b = await request();
+    expectIdentity(b, 2, 2, 1, 48000);
+    // Hold every other field fixed. The old reply also differs in generation.
+    if (valid({ ...b, pull: a.pull }, b.frame.time)) throw Error("Accepted wrong pull");
+    const oversized = new Float32Array(new ArrayBuffer(4096), 0, 256);
+    if (valid({ ...b, frame: { ...b.frame, samples: oversized } }, b.frame.time))
+      throw Error("Accepted oversized backing store");
     for (const [key, value] of Object.entries({ node: 2, port: "In", epoch: 2,
       rate: 44100, generation: 1, samples: new Float32Array(257) })) {
       if (valid({ ...b, frame: { ...b.frame, [key]: value } }, b.frame.time))
         throw Error("Accepted wrong " + key);
     }
-    if (!valid(b, b.frame.time + 100) || valid(b, b.frame.time + 101) || valid(a, a.frame.time))
-      throw Error("Age or stale request " + JSON.stringify([b.metrics, b.frame.generation, b.frame.node, b.pull, pending]));
+    for (const age of [-Infinity, -1, 0, 100, 101, Infinity, NaN]) {
+      if (valid(b, b.frame.time + age) !== (age === 0 || age === 100))
+        throw Error("Wrong decision at age " + age);
+    }
     const current = consume(b);
     const recoveryMs = now() - resumed;
     const beforeRestart = request();
     Object.assign(target, { epoch: 2, rate: 44100 });
     view.textContent = "";
-    const oldStream = consume(await beforeRestart);
+    const old = await beforeRestart;
+    expectIdentity(old, 3, 2, 1, 48000);
+    if (valid(old, old.frame.time)) throw Error("Stream alias");
+    const oldStream = consume(old);
     const fresh = await request();
+    expectIdentity(fresh, 4, 2, 2, 44100);
     const reopened = consume(fresh);
+    const finished = next();
+    worker.postMessage({ ack: fresh.pull });
+    const { summary } = await finished;
     return { stall, blockedMs: resumed - start, recoveryMs, stale, current, oldStream, reopened,
-      editedDuringStall: start <= b.metrics.editedAt && b.metrics.editedAt < resumed,
-      ...b.metrics, cancelled: fresh.metrics.cancelled };
+      editedDuringStall: start <= summary.editedAt && summary.editedAt < resumed,
+      ...summary };
   } finally {
     worker.terminate();
   }
