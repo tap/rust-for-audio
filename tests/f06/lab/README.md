@@ -109,7 +109,8 @@ rejection](../PAIRED.md) still stands.
 2026-12-21 UTC, `166b671e94c99fb89c6d2de00929a02dd841eaa6`, Linux
 6.18.64 x86-64, Debian 13.7, CPython 3.12.14, rustc and Cargo 1.88.0.
 Both the default and `--features device` builds passed the following
-checks from `tests/f06/lab` (add the feature flag before any `--`).
+checks from `tests/f06/lab`. Run formatting once. Repeat Clippy, test and
+build with the feature flag before any `--` argument separator.
 The feature build linked Debian libasound2t64 1.2.14 through a local
 pkg-config file pointing at the installed library. On a provisioned
 Debian host use pkg-config and the corresponding development package.
