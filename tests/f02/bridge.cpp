@@ -39,10 +39,11 @@ Engine* f02_create(int fault) noexcept {
     } catch (...) { return nullptr; }
 }
 
-int f02_reset(Engine* engine) noexcept {
+int f02_reset(Engine* engine, int fault) noexcept {
     if (!engine) return 1;
     try {
         engine->graph.reset(engine->memory);
+        if (fault) throw 5;
         return 0;
     } catch (...) { return 2; }
 }
