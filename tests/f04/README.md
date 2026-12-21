@@ -6,6 +6,8 @@ This Phase 0 experiment addresses [F04](../../docs/FEASIBILITY.md#f04--target-an
 
 See the separate [Linux execution denial experiment](DENIAL.md) for a real kernel refusal under an added test policy.
 
+See the [native target safety review](../../docs/audits/target/REVIEW.md) for the static dependency survey and blockers before the first generated call.
+
 ## Replay
 
 From the repository root in Bash on Linux with procfs and CPython 3.12.14 on PATH, run the following offline. Only the standard library is used. No dependency installation, device, root access, Catenae checkout or LLVM toolchain is needed. The only writable storage required for the test is a private temporary directory. For isolated replay copy just these two Python files into an empty directory and run the same command there without the path prefix.
