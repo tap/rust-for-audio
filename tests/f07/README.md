@@ -2,11 +2,11 @@
 
 **Partial evidence for R4, V07 and V15.** The question here is whether an ordered tree can drive both keyboard and pointer editing, while bounded synthetic snapshots survive a stalled display and a rate change. Patchwork is an original JavaScript fixture. It runs without an engine, device, compiler, network or third-party runtime dependency in the page.
 
-The Tauri hypothesis remains open. On this Linux host `pkg-config --modversion webkit2gtk-4.1` could not find WebKitGTK. No `cargo-tauri` command or cached Tauri crates were found. No package was built. There is no evidence here for effective permissions, caller authentication, IPC, webview navigation policy, audio reliability or a choice of frontend framework under ADR 0005.
+The optional [Tauri host](desktop/README.md) exercises a single version check in a separate Rust workspace. Editing and telemetry remain in JavaScript. The packaged caller policy, webview behavior, audio reliability and framework choice under ADR 0005 remain open.
 
 ## Replay
 
-Bash from the repository root on Linux x64. Use Node.js 24.22.3 for the model. The optional browser check also needs Playwright 1.62.1 resolvable by Node and Debian Chromium 156.0.8078.79 at `/usr/bin/chromium`. These are preinstalled host tools, with no package install, Cargo change or new lockfile. Tool provenance and redistribution review under V17 remain open. See the [Node test runner](https://nodejs.org/docs/latest-v24.x/api/test.html) and [Playwright routing](https://playwright.dev/docs/api/class-route#route-fulfill).
+Bash from the repository root on Linux x64. Use Node.js 24.22.3 for the model. The optional browser check also needs Playwright 1.62.1 resolvable by Node and Debian Chromium 156.0.8078.79 at `/usr/bin/chromium`. The standalone browser checks use preinstalled tools and require no Cargo setup. Tool provenance and redistribution review under V17 remain open. See the [Node test runner](https://nodejs.org/docs/latest-v24.x/api/test.html) and [Playwright routing](https://playwright.dev/docs/api/class-route#route-fulfill).
 
 ```bash
 node tests/f07/test.cjs
@@ -39,7 +39,7 @@ Same-page JavaScript can access model data. This object-identity check tests pol
 
 ## Recorded local replay
 
-Standalone browser replay after review of `5bf6d053ed0281131d17e2fb4a1d0ce752ab2c5b`. The two replay commands above passed. Seven model tests passed, including both parenthesizations, reordered identical siblings, transactional failures and both stalls. The Chromium smoke test reached the nested branch by keyboard, detected both ports in the error, repaired, undid with focus restored, stalled, swapped by pointer, changed rate and resumed. At 390 px the example initially needed horizontal scrolling. Stacking serial children vertically fixed it and the browser test now checks for overflow. Screenshots `/tmp/f07-smoke.png` and `/tmp/f07-mobile.png` were local inspection aids.
+Standalone replay at `37a95ca` after review of `5bf6d053ed0281131d17e2fb4a1d0ce752ab2c5b`. The two replay commands above passed. Seven model tests passed, including both parenthesizations, reordered identical siblings, transactional failures and both stalls. The Chromium smoke test reached the nested branch by keyboard, detected both ports in the error, repaired, undid with focus restored, stalled, swapped by pointer, changed rate and resumed. At 390 px the example initially needed horizontal scrolling. Stacking serial children vertically fixed it and the browser test now checks for overflow. Screenshots `/tmp/f07-smoke.png` and `/tmp/f07-mobile.png` were local inspection aids.
 
 | Virtual stall | Peak queued | Replaced snapshots | Process CPU | Edit wall time | Process peak RSS |
 | --- | --- | --- | --- | --- | --- |
@@ -48,16 +48,20 @@ Standalone browser replay after review of `5bf6d053ed0281131d17e2fb4a1d0ce752ab2
 
 Both cases cancelled one pull on edit and one on restart. While the current pull was outstanding, both old replies were rejected. The displayed snapshot identified generation 2, root node 1, Out, epoch 2, 44,100 Hz and frame 2,205. Edit time includes rebinding, producing a snapshot and issuing the next pull. Recovery was at virtual time +55 ms after restart with data aged 5 ms. The timing of delivery was injected. CPU includes generation and checks in each case. RSS is cumulative across the test process. Neither measures peak allocations, IPC latency or a blocked webview. The UI stalls snapshot consumption only. The synthetic producer and consumer share one thread.
 
-Additional Bash checks passed. The second command yielded `c31a3deeaf229528141e26a3811101e7fdbc5b827be75a2278bff13eab601516`.
+Additional Bash checks passed. On the standalone revision the second command yielded `c31a3deeaf229528141e26a3811101e7fdbc5b827be75a2278bff13eab601516`.
+
+The later browser adapter at `e550610` yielded `d18d0ba5ac652bd75f794c684cd74701990011c739358dfec9d772bc8b3cd903`. The seven tests and Chromium replay passed again, including the exact-limit import and a version-check stub accepting, rejecting the version and denying a request.
 
 ```bash
 for source in tests/f07/*.js tests/f07/*.cjs; do node --check "$source" || exit 1; done
 sha256sum tests/f07/{model.js,probe.js,editor.js,index.html,style.css,test.cjs,browser.cjs} | sha256sum
 ```
 
-Keep F07 open. Replay with a pinned Tauri host and packaged caller matrix, measured memory and real renderer stalls. M5 still needs the reference engine, audio load, independent assistive technology and learner trials, file and recording doubles and the remaining V15 cases. No Rust, listing, native, release or hosted CI checks apply to this isolated JS experiment. Playwright reports Apache-2.0. Node and Chromium include third-party components with separate notices. No tool binaries or sources are included here.
+Keep F07 open. Replay with a packaged Tauri host and caller matrix, measured memory and real renderer stalls. M5 still needs the reference engine, audio load, independent assistive technology and learner trials, file and recording doubles and the remaining V15 cases. The browser checks do not exercise the Rust host, listings, a native backend or release process. Playwright reports Apache-2.0. Node and Chromium include third-party components with separate notices. No tool binaries or sources are included here.
 
-### Review follow-up pending independent replay
+### Review follow-up
+
+See the [independent review and rechecks](../../docs/audits/f07/REVIEW.md).
 
 - **AUD-F07-UI-01** Chromium pasted only 1,024 characters of `"gain(0)".padEnd(1024) + "!"` with the original field limit. After removing the limit the same clipboard test preserved all 1,025 characters, rejected the import and verified the prior revision and undo.
 - **AUD-F07-UI-02** Both stall tests now bind to the edited revision and issue another pull before reopening. The browser interaction checks both cancellations while stalled.
