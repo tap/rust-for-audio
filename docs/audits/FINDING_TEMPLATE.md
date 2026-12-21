@@ -1,0 +1,17 @@
+# Finding AUD-<lens>-<sequence>
+- Reviewed commit:
+- Reviewer/lens:
+- Severity:
+- Status: open
+- Requirement/lesson IDs:
+- File and section:
+- Claim / concern:
+- Evidence and reproduction (or clearly marked hypothesis):
+- Impact:
+- Proposed resolution:
+- Measurable closure criterion:
+- Limitations:
+- Owner:
+- Disposition / rationale:
+- Resolution PR / commit:
+- Independent re-review evidence:

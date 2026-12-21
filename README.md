@@ -1,3 +1,22 @@
 # Rust for the Audio DSP Engineer
 
-Four-volume book and companion software project. Foundation and licensing pending review.
+**RFC-0001 — Project foundation (draft for review)**
+
+A four-volume technical book and companion software project for experienced C++ and audio DSP engineers who have never developed in Rust.
+
+| Volume | Central idea | Deliverable |
+|---|---|---|
+| I: Rust & Sound | A signal | Tested Rust DSP foundations and offline synthesizer |
+| II: Composable Audio Systems | A composition | Typed processing engine, real-time execution and actual C++ Catenae integration |
+| III: Visual Audio Programming | A language | Tauri-based structural audio editor and workbench |
+| IV: The Audio Compiler | A program | In-memory compilation of actual Catenae compositions using Clang and LLVM ORC; live kernel replacement |
+
+Read the [charter](docs/CHARTER.md), [curriculum](docs/CURRICULUM.md), [pedagogy](docs/PEDAGOGY.md), [architecture](docs/ARCHITECTURE.md), [verification policy](docs/VERIFICATION.md), [style guide](docs/STYLE_GUIDE.md), [roadmap](docs/ROADMAP.md) and [feasibility plan](docs/FEASIBILITY.md). Review using the [audit protocol](docs/audits/PROTOCOL.md). See [decisions](docs/decisions/README.md) and [Codex bootstrap](docs/CODEX_BOOTSTRAP.md).
+
+The existing condensed tutorial was a proof of concept, not a verified manuscript. This RFC proposes its replacement; it does not claim working examples or integrations.
+
+## Status and licensing
+
+Public development is intentional to control CI expenses and support reproducibility. Licensing has not yet been approved. Public visibility is not a license grant. Do not redistribute dependency source or accept substantial external contributions until licensing and contribution policies are resolved. In particular, confirm Catenae permissions with the owner before vendoring or distributing any of its source or binaries.
+
+The owner approves changes through review. Do not merge this foundation RFC automatically.
