@@ -33,6 +33,11 @@ tools. The second command requires permission to trace the harness using
 `strace`. Keep all outputs local. No network, device, checkout of another
 project, installed Clang driver or LLVM command-line tools needed.
 
+For a separate Linux replay with one build, a fixed child process budget,
+static result checks and two controlled failures, see
+[worker resource limits](LIMITS.md). The default and trace runs do not
+apply these limits.
+
 ## Generated input limits
 
 The [F03 input limit](../../docs/FEASIBILITY.md#input-limits-for-f03-and-f07)
@@ -186,8 +191,8 @@ superseded by the replays above.
   target features, ABI, symbol resolution, executable-memory denial and
   permissions, materialization, invocation and code lifetime are untested.
 - No untrusted input, decoder, migration, queue or native execution.
-  Peak resident memory includes shared pages. Compiler memory budgets,
-  bounds beyond generated file bytes, repeated latency distributions,
+  Peak resident memory includes shared pages. Broader compiler budgets,
+  allocation counts, repeated latency distributions,
   runtime arithmetic and V08 differential predictions for actual F01
   specializations remain pending. There is no cache, live recovery,
   publication or substitution test.
