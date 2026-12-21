@@ -104,7 +104,7 @@ truncated or contradictory report. After capture, run
 `python3 tests/f06/check_pairs.py "$dir/paired"` as a separate check.
 It checks profile, event counts, first use, tail ranks against threshold
 counts, fade subset counts, worker progress and one matching verdict
-and status. Success means consistent summaries. Individual samples,
+and status. Success covers these checks only. Individual samples,
 provenance and timing acceptance require separate evidence.
 
 The check passed on all eight originals and the archived copies via
@@ -112,3 +112,12 @@ The check passed on all eight originals and the archived copies via
 `python3 tests/f06/test_check_pairs.py -v` passed two intact cases
 and rejected eleven damaged logs including a lone success marker
 and conflicting verdicts. No further timing run.
+
+### AUD-RT06-PAIR-02 · first use and the fade maximum
+
+Changing 3B's first call to 2,000,000 ns would require two distinct
+fade overruns, including its 2,892,573 ns maximum. Only one was recorded.
+The post-check now rejects that mutation and requires a non-fade excess
+when the overall maximum exceeds both a threshold and the fade maximum.
+Replayed the same offline checks above. All eight reports passed, with
+three intact cases and twelve damaged cases in the control test.

@@ -13,6 +13,10 @@ class PairControls(unittest.TestCase):
         rejected = (folder / "4B.txt").read_text()
         self.assertEqual(check(clean, False), (144292, 0, 0))
         self.assertEqual(check(rejected, True), (6022752, 6, 4))
+        single = (folder / "3B.txt").read_text()
+        self.assertEqual(check(single, True), (2892573, 3, 1))
+        with self.assertRaisesRegex(ValueError, "first and maximum fade"):
+            check(single.replace("first_ns=769", "first_ns=2000000"), True)
         for damaged in (
             clean.splitlines()[6],
             clean + rejected.splitlines()[6],

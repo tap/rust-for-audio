@@ -49,6 +49,16 @@ def check(text, loaded):
     peak, excess, overruns = tail(calls, "callbacks", 20000)
     fade_peak, fade_excess, fade_overruns = tail(fades, "completed_fades", 10000)
     require(use and 0 < int(use[1]) <= fade_peak <= peak, "first callback and fade")
+    # First use is a completed fade. Distinct observations above the
+    # same threshold need distinct slots in that tail.
+    first_ns = int(use[1])
+    for threshold, count, fade_count in (
+        (LIMIT, excess, fade_excess), (PERIOD, overruns, fade_overruns)
+    ):
+        if threshold < first_ns < fade_peak:
+            require(fade_count >= 2, "first and maximum fade")
+        if peak > max(threshold, fade_peak):
+            require(count > fade_count, "non-fade maximum")
     require(0 <= overruns - fade_overruns <= excess - fade_excess <= 10000, "non-fades")
     result, code = ("Err(Headroom)", 2) if peak > LIMIT else ("Ok(())", 0)
     require(verdict == f"synthetic_screen={result} live=unqualified", "verdict")
