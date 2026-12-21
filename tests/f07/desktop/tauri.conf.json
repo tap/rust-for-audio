@@ -1,0 +1,26 @@
+{
+  "productName": "Patchwork experiment",
+  "version": "0.1.0",
+  "identifier": "org.rustforaudio.experiment.f07",
+  "build": {
+    "frontendDist": ["../index.html", "../model.js", "../probe.js", "../editor.js", "../style.css"]
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "label": "editor", "title": "Patchwork", "width": 1160, "height": 840, "dragDropEnabled": false }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "capabilities": [
+        {
+          "identifier": "editor-schema",
+          "description": "Only the bundled editor can check the static schema identifier.",
+          "webviews": ["editor"],
+          "permissions": ["allow-check-schema"]
+        }
+      ]
+    }
+  },
+  "bundle": { "active": false }
+}

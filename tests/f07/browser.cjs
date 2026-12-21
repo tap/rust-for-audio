@@ -68,6 +68,26 @@ const assert = require("node:assert/strict");
     await page.click("#undo");
     assert.match(await page.inputValue("#source"), /parallel<\(drive/);
     assert.deepEqual(errors,[]);
+    await page.fill("#source", oversized.slice(0, 1024));
+    await key("Enter");
+    assert.equal(await page.inputValue("#source"), "gain(0)");
+    assert.equal(await page.isDisabled("#undo"), true);
+    // Test just the browser adapter. Desktop permissions are exercised separately.
+    await page.addInitScript(() => {
+      window.__TAURI__ = { core: { invoke: async (name, bytes) => {
+        if (name !== "check_schema" || !(bytes instanceof Uint8Array) ||
+            new TextDecoder().decode(bytes) !== "schema1/registry1")
+          throw Error("unexpected request");
+        if (location.hash === "#deny") throw Error("denied");
+        return "matched";
+      } } };
+    });
+    await page.reload();
+    assert.equal(await page.textContent("#environment"), "Model · Schema matched");
+    await page.goto("http://localhost/index.html#deny");
+    await page.reload();
+    assert.equal(await page.textContent("#environment"), "Model · Host unavailable");
+    assert.deepEqual(errors, []);
     console.log("Browser smoke passed");
   } finally { await browser.close(); }
 })();

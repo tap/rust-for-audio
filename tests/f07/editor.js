@@ -135,3 +135,18 @@ $("source").value = Patch.print(host.root);
 draw(false);
 tick();
 setInterval(tick, 50);
+
+// Only the static version tag crosses the optional desktop boundary.
+async function checkDesktop() {
+  if (!window.__TAURI__?.core) return;
+  const label = $("environment");
+  label.textContent = "Model · Checking host";
+  try {
+    const tag = new TextEncoder().encode("schema1/registry1");
+    const result = await window.__TAURI__.core.invoke("check_schema", tag);
+    label.textContent = result === "matched" ? "Model · Schema matched" : "Model · Schema mismatch";
+  } catch {
+    label.textContent = "Model · Host unavailable";
+  }
+}
+checkDesktop();

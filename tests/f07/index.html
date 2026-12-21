@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc:; base-uri 'none'; form-action 'none'">
 <title>Patchwork · Structural editor</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="model.js"></script>
@@ -15,7 +15,7 @@
   <svg viewBox="0 0 40 40" width="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#334fd8"/>
     <path d="M6 23h7V12h7v16h7V17h7" stroke="white" stroke-width="3.5" fill="none"/></svg>
   <strong>Patchwork</strong><span>Structural editor</span>
-  <small>F07 &nbsp; / &nbsp; Model only</small>
+  <small id="environment">F07 &nbsp; / &nbsp; Model only</small>
 </header>
 <main>
   <div class="bar">
