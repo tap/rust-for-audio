@@ -13,6 +13,7 @@
 #include <llvm/Support/VirtualFileSystem.h>
 
 #include <cstdlib>
+#include <limits>
 #include <string>
 #include <sys/resource.h>
 
@@ -73,16 +74,62 @@ struct Diagnostics final : clang::DiagnosticConsumer {
 
 constexpr char triple[] = "x86_64-unknown-linux-gnu";
 
-std::unique_ptr<Module> compile(Trial trial, const std::string &path, LLVMContext &context) {
-    const auto code = source(trial);
-    require(code.size() <= 128 && sizeof(header) - 1 <= 256, "source budget");
+// Test-only requests for trailing spaces. Check lengths before expanding them.
+struct Padding {
+    size_t source = 0, header = 0;
+};
+
+enum class Limit { ok, overflow, source, header, total };
+
+Limit checkBytes(size_t code, size_t include, Padding extra) {
+    constexpr auto max = std::numeric_limits<size_t>::max();
+    if (extra.source > max - code || extra.header > max - include)
+        return Limit::overflow;
+    code += extra.source;
+    include += extra.header;
+    if (include > max - code) return Limit::overflow;
+    if (code > 128) return Limit::source;
+    if (include > 256) return Limit::header;
+    if (code + include > 368) return Limit::total;
+    return Limit::ok;
+}
+
+struct FileSizes {
+    size_t source, header;
+};
+
+unsigned frontendStarts = 0;
+
+std::unique_ptr<Module> compile(Trial trial, const std::string &path, LLVMContext &context,
+                                Padding extra = {}, Limit expectedLimit = Limit::ok,
+                                const FileSizes *expectedSizes = nullptr) {
+    auto code = source(trial);
+    const bool withHeader = trial != Trial::missingHeader;
+    require(withHeader || !extra.header, "padding absent header");
+    const auto limit = checkBytes(code.size(), withHeader ? sizeof(header) - 1 : 0, extra);
+    require(limit == expectedLimit, "unexpected source budget result");
+    if (limit != Limit::ok) return nullptr;
+
+    code.append(extra.source, ' ');
     outs() << path << " source=" << digest(code) << "\n";
     auto fs = makeIntrusiveRefCnt<vfs::InMemoryFileSystem>();
     require(fs->addFile(path, 0, MemoryBuffer::getMemBufferCopy(code, path)), "source");
-    if (trial != Trial::missingHeader)
-        require(fs->addFile("/fixture/stage.h", 0, MemoryBuffer::getMemBuffer(header)), "header");
+    if (withHeader) {
+        std::string contents(header);
+        contents.append(extra.header, ' ');
+        require(fs->addFile("/fixture/stage.h", 0, MemoryBuffer::getMemBufferCopy(contents)), "header");
+    }
+
+    // Whitespace does not affect IR. Check what Clang will actually read.
+    if (expectedSizes) {
+        auto unit = fs->getBufferForFile(path);
+        auto stage = fs->getBufferForFile("/fixture/stage.h");
+        require(unit && (*unit)->getBufferSize() == expectedSizes->source, "source buffer length");
+        require(stage && (*stage)->getBufferSize() == expectedSizes->header, "header buffer length");
+    }
 
     Diagnostics diagnostics;
+    ++frontendStarts;
     clang::CompilerInstance compiler;
     compiler.createDiagnostics(&diagnostics, false);
     const char *args[] = {
@@ -166,6 +213,34 @@ Check inspect(Module &module, StringRef requested, bool gainFirst) {
     return ret && ret->getReturnValue() == input ? Check::accepted : Check::operations;
 }
 
+void testLimits() {
+    // The original gain-first fixture has 88 source bytes and 237 header bytes.
+    constexpr auto max = std::numeric_limits<size_t>::max();
+    const std::string path = "/fixture/boundary.cpp";
+    auto check = [&](Padding extra, Limit expected, FileSizes sizes = {}) {
+        LLVMContext context;
+        const auto before = frontendStarts;
+        auto module = compile(Trial::gainFirst, path, context, extra, expected, &sizes);
+        if (expected != Limit::ok) {
+            require(!module && frontendStarts == before, "rejected input reached Clang");
+            return;
+        }
+        require(module && frontendStarts == before + 1, "expected one boundary compile");
+        optimize(*module);
+        require(inspect(*module, path, true) == Check::accepted, "boundary operations");
+    };
+    check({40, 0}, Limit::ok, {128, 237});
+    check({41, 0}, Limit::source);
+    check({0, 19}, Limit::ok, {88, 256});
+    check({0, 20}, Limit::header);
+    check({32, 11}, Limit::ok, {120, 248});
+    check({32, 12}, Limit::total);
+    check({max, 0}, Limit::overflow);
+    check({0, max}, Limit::overflow);
+    check({max - 88, 0}, Limit::overflow); // addition of header to SIZE_MAX
+    outs() << "F03 byte limits passed: 3 compiled, 6 rejected before Clang\n";
+}
+
 struct Definition final : IRMaterializationUnit {
     using IRMaterializationUnit::IRMaterializationUnit;
     void materialize(std::unique_ptr<MaterializationResponsibility>) override {
@@ -204,6 +279,7 @@ int main() {
     outs() << "F03 begin\n";
     outs().flush();
     outs() << clang::getClangFullVersion() << " header=" << digest(header) << "\n";
+    testLimits();
     for (Trial trial : {Trial::missingHeader, Trial::malformed, Trial::missingEntry, Trial::helper}) {
         LLVMContext context;
         auto module = compile(trial, "/fixture/control.cpp", context);
@@ -228,6 +304,7 @@ int main() {
     check(second.define(std::move(other)));
     outs() << "ORC defined g1:process and g2:process\n";
     check(session.endSession());
+    require(frontendStarts == 9, "unexpected frontend count");
     rusage usage{};
     require(getrusage(RUSAGE_SELF, &usage) == 0, "peak RSS");
     outs() << "peak RSS KiB=" << usage.ru_maxrss << "\nF03 definition checks passed\n";

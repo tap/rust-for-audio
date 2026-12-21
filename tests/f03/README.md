@@ -33,9 +33,42 @@ tools. The second command requires permission to trace the harness using
 `strace`. Keep all outputs local. No network, device, checkout of another
 project, installed Clang driver or LLVM command-line tools needed.
 
+## Generated input limits
+
+The [F03 input limit](../../docs/FEASIBILITY.md#input-limits-for-f03-and-f07)
+follow-up tests a single sequential job. Count the bytes in its two virtual
+files, excluding terminators. Cap the source at 128 bytes, the optional
+header at 256 and their sum at 368. The combined test budget leaves room for
+either file to reach its limit with the original other file, while making
+the aggregate check independently necessary. These are fixture limits only.
+
+The fixed gain-first source and header occupy 88 and 237 bytes. For each
+row, request trailing spaces to reach the indicated lengths. Check each
+addition against the maximum representable `size_t` before expanding either
+file, creating the virtual filesystem or starting embedded Clang.
+
+| Limit | Accepted source + header | Rejected source + header |
+|---|---|---|
+| Source | 128 + 237 | 129 + 237 |
+| Header | 88 + 256 | 88 + 257 |
+| Combined | 120 + 248 | 120 + 249 |
+
+Also reject padding of `SIZE_MAX` on each file separately and
+`SIZE_MAX - 88` on the source. The last request fits the source length
+calculation but overflows on adding the header. No giant buffer is needed.
+Each rejection must match its expected cause, produce no module and leave
+the counter at the sole Clang compiler construction site unchanged.
+
+Before starting Clang on each accepted trial, read back both files from
+the [virtual filesystem](https://github.com/llvm/llvm-project/blob/llvmorg-19.1.7/llvm/include/llvm/Support/VirtualFileSystem.h)
+and compare their buffer lengths against the accepted pair in the table.
+The expected sizes are fixed separately from the requested padding.
+Each trial must then start Clang once and pass both IR verifiers and the
+gain-first operation check. Discard those modules before ORC.
+
 ## What would distinguish the generations?
 
-[probe.cpp](probe.cpp) generates only six fixed trials in sequence. Each
+[probe.cpp](probe.cpp) then runs the six original trials in sequence. Each
 virtual source is at most 128 bytes, with at most one virtual header of at
 most 256 bytes. There are no input paths or user expressions in the probe.
 Each successful composition has two stages, one scalar binary32 sample and
@@ -74,6 +107,39 @@ See the official LLVM 19.1.7 sources for
 and [definition ownership](https://github.com/llvm/llvm-project/blob/llvmorg-19.1.7/llvm/include/llvm/ExecutionEngine/Orc/Core.h).
 
 ## Local observations
+
+### Boundary replay
+
+2026-12-21 UTC, base `c14850e11bca705f7fcfc19fbc7dc1166a67fab9` plus
+the changes below, on the same host and tool versions as the original
+trials. Run the [replay commands](#replay) and compare printed fingerprints
+manually. Only the two primary library digests are enforced by the runner.
+
+| Updated item | SHA-256 |
+|---|---|
+| probe.cpp | `02477565967d8f7eabd06b6e39a87b5db291a4776b611edba9c1508575ab8e3f` |
+| temporary harness | `57c35b1c3767e50da029f877b4071db93821fadda38787bc1c6fa64efb800e8f` |
+
+The normal replay exited 0 with peak resident size 61,428 KiB. The three
+exact limits passed, the six rejected requests produced zero compiler
+starts, and nine starts were counted in all. Both generation sources,
+both pairs of IR fingerprints, the unpadded header and runner still matched
+the original table. The original negative controls and ORC definitions
+passed. Shell syntax passed and the no-argument and CI controls exited 2.
+With tracing permission the replay exited 0 with matching hashes, peak
+resident size 61,840 KiB and `F03 trace checks passed`. The same syscall
+and startup exclusions described below apply.
+
+**F03-02 review follow-up.** At `c14850e`, omitting the header padding
+could still pass because the IR is insensitive to trailing spaces. To
+replay the two mutations, copy `probe.cpp` and `run.sh` to a fresh private
+directory for each. Remove only the `code.append` line in the first copy
+and only the `contents.append` line in the second. From the repository root
+run `bash "$scratch/run.sh" ../llvm19/usr/lib/llvm-19` with `scratch` set to
+each directory. Both copies exited 1. The first reported `source buffer
+length` and the second reported `header buffer length`.
+
+### Original six trials
 
 2026-12-21 UTC, base `a5e848755f33fce17c04c23a710ebb4fd911a86e`
 plus the source hashes below. Debian 13 x86-64, Linux 6.18.64, Bash 5.2.37,
@@ -121,7 +187,7 @@ superseded by the replays above.
   permissions, materialization, invocation and code lifetime are untested.
 - No untrusted input, decoder, migration, queue or native execution.
   Peak resident memory includes shared pages. Compiler memory budgets,
-  boundary plus one and overflow testing, repeated latency distributions,
+  bounds beyond generated file bytes, repeated latency distributions,
   runtime arithmetic and V08 differential predictions for actual F01
   specializations remain pending. There is no cache, live recovery,
   publication or substitution test.
