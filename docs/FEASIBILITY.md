@@ -58,4 +58,6 @@ Declare limits for bytes and nesting during decoding, schema migration, aggregat
 
 ## F08 — Publishing proof at M1
 
+See the [F08 replay and evidence](../tools/README.md) for the single-package experiment, negative controls, permissions and remaining release gates.
+
 Use one pinned project and lockfile, anchored executable, numeric regression, corrected and failing fixtures, a data-derived plot and generated HTML/PDF. Require V01–06, V08 and V16–17 as applicable plus the CI acceptance cases in [verification](VERIFICATION.md). Include swapped anchors, a stale PDF, missing test, wrong error location and broken correction. Record CI time and cache behavior. Review effective permissions and demonstrate a clean release rehearsal with substituted artifact and wrong-revision rejection. Record commit, tool and output digests. Change the exporter if necessary and preserve single-source listings.
