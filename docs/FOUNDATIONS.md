@@ -19,8 +19,9 @@ design targets, not observed learner results.
   [setup companion](PILOT_SETUP.md) for prerequisites. The reference
   target is x86-64 Linux, Bash, Rust 1.88.0 with edition 2024. Prepare
   tools online first. Use only the standard library for this sequence.
-- Keep the package manifest, lockfile and `src/main.rs` from I.01. Run
-  Cargo from the package root. Check the named binary after each edit,
+- Keep the package created at I.01, its `src/main.rs` and the lockfile
+  generated at I.02. Use `cargo +1.88.0` in the package directory
+  outside the pinned checkout. Check the named binary after each edit,
   then run it offline. Preserve the last working source separately
   before each failure exercise. Collect the prediction, actual result,
   cause and minimal correction. Diagnose a compiler failure using the
@@ -30,18 +31,18 @@ design targets, not observed learner results.
   root. At I.15 teach and replace the error path. Keep earlier metrics
   as regression checks. Never overwrite an existing learner file.
 - Use original numerical stimuli only. Full scale (FS) is 1.0 in
-  magnitude. Use mono binary32 samples at 48,000 frames/s except where
-  stated. No playback. The short diagnostic sequences have sharp edges.
+  magnitude. I.03–04 have no clock. Use mono binary32 samples at
+  48,000 frames/s for timed examples except where stated. No playback. The short diagnostic sequences have sharp edges.
 
 ## I.01–06 · What number will the program print?
 
 | ID | P and M in the same project | T and instructor check |
 |---|---|---|
-| I.01 | Predict which compiler the shell selects. Create the edition 2024 binary, locate its entry file and run the generated greeting unchanged. | Diagnose a missing tool from a supplied failed command. Check the search path and the selected version in a fresh shell before retrying. |
-| I.02 | Locate the package name, binary target and dependency resolution in the manifest and lockfile. Compare check, build, run and test, then build the release profile. | Select a nonexistent binary and correct the target name. Distinguish a successful test command reporting zero tests from a checked sample. Keep test internals supplied until I.25. |
-| I.03 | Trace the import path, entry point, expression, suffix, method call, formatting macro and precision. Evaluate a quarter-cycle sine at quarter gain. | Predict the sign after reversing phase. Expect 0.250 then −0.250 to three decimal places. Changing only the text must fail review. |
-| I.04 | Separate constant scale, immutable sample, mutable running level and a shadowed local gain. Predict the value inside and after the inner block. | Contrast shadowing with assigning the outer gain. For input 0.25, inner gain −0.5 and outer gain 0.5, expect −0.125 then +0.125 with shadowing. |
-| I.05 | Label sample, PCM count, frame count and frequency with units and types. Scale 0.25 FS by 32,768 to 8,192 counts. Use a supplied checked integer conversion and success indicator before introducing a narrowing cast. | Compare 32,767 and 32,768 as signed 32-bit inputs to a signed 16-bit destination. Require acceptance then rejection. A narrowing integer cast of the latter gives −32,768. Separately use binary64 for MIDI note 69 at 440 Hz and note 81 at 880 Hz. |
+| I.01 | Predict which compiler the shell selects. Create the edition 2024 binary, locate its entry file and predict the greeting without editing the entry point. | Diagnose a missing tool from a supplied failed command. Check the search path and the selected version in a fresh shell before retrying. |
+| I.02 | Generate the lockfile, inspect it and the manifest, then run the greeting unchanged. Compare check, build, run and test. Revisit release at I.04. | Select a nonexistent binary and correct the target name. Distinguish a successful test command reporting zero tests from a checked sample. Keep test internals supplied until I.25. |
+| I.03 | Trace the import path, entry point, expression, suffix, method call, formatting macro and precision. Evaluate a quarter-cycle sine at quarter gain. | Task S doubles only the peak multiplier. Expect 0.250000 then 0.500000. Changing only the text must fail review. |
+| I.04 | Restore the 0.25 peak in the same entry file. Diagnose the reassignment failure and make the outer gain mutable. Explain the constant, immutable sample and shadowed gain. | Task G uses outer gain 0.25 and inner gain −0.125. Expect dry 0.250000, probe −0.031250 and wet 0.062500 in development and release. Show that the probe leaves the outer gain intact. |
+| I.05 | Label sample, PCM count, frame count and frequency with units and types. Scale the I.04 dry and wet levels by 32,768 to 8,192 and 2,048 counts. Use a supplied checked integer conversion and success indicator before introducing a narrowing cast. | Compare 32,767 and 32,768 as signed 32-bit inputs to a signed 16-bit destination. Require acceptance then rejection. A narrowing integer cast of the latter gives −32,768. Separately use binary64 for MIDI note 69 at 440 Hz and note 81 at 880 Hz. |
 | I.06 | Extract a binary32 waveshaper returning half the input minus the input cubed. Predict its value at 0.5. Explain the tail expression and unit. | Terminate the tail expression with a semicolon. Require a return-type failure at the intended function, then restore the value. Verify +0.125 at +0.5 and −0.125 at −0.5. |
 
 I.05 separates an integer range check from signal quantization. Supply
@@ -76,7 +77,7 @@ them. Revisit receivers at I.13 and module organization at I.24.
 | I.14 | Model note-on, note-off and waveform selection with enums. Destructure a note with a match and use a conditional pattern for one case. | Add a waveform and diagnose an incomplete exhaustive match without a catch-all arm. Restore coverage and verify note-off silences the next gated sample. |
 | I.15 | Recover from missing data and failed I/O with Option, Result and error propagation. Read back the fixed writer format. Replace the writer’s panic path with explicit errors. | Distinguish clean end of data, a truncated frame, unsupported format and a path already in use. Recover without overwriting. Check decoded frame count and integer peak. Defer general WAV support. |
 | I.16 | Start with a loop. Replace the envelope calculation with a closure. Trace a shared gain capture, an exclusive counter and a moved non-Copy buffer separately. | Explain when the counter is reusable. Move the buffer into a closure that returns it by value and predict why the second call fails. A move capture alone does not dictate call count. |
-| I.17 | Compare explicit loops with shared, exclusive and consuming iteration. Identify the concrete item type in each pass and when the vector remains usable. Compute peak, RMS, equal mix and DC removal. | For [0.5, −0.5] peak and RMS are both 0.5. Mix equally with its inverse for silence. Removing the mean of [0.5, 0.25] gives [0.125, −0.125]. Detect an unused lazy adapter and a read after consuming the vector. |
+| I.17 | Compare explicit loops with shared, exclusive and consuming iteration. Identify the concrete item type in each pass and when the vector remains usable. Compute peak, RMS, equal mix and DC removal. | For [0.5, −0.5] peak and RMS are both 0.5. For [−0.5, 0.25] the absolute peak is 0.5 despite a signed maximum of 0.25. Mix equally with its inverse for silence. Removing the mean of [0.5, 0.25] gives [0.125, −0.125]. Detect an unused lazy adapter and a read after consuming the vector. |
 | I.18 | Use separate concrete implementations of a mutable stage trait for gain and one pole. Explain default behavior and revisit derives. Trace each state update before reading the output. | For the pole, start at zero and move one quarter of the distance to each input. With [0.5, 0, 0] expect [0.125, 0.09375, 0.0703125]. A second silent instance stays at zero. Split after frame one and require the same continuation. |
 
 Introduce callable trait names only as a preview. Keep each iterator item
