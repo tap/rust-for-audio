@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc:; base-uri 'none'; form-action 'none'">
+<title>Patchwork · Structural editor</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="probe.js"></script>
+<script defer src="editor.js"></script>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 40 40" width="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#334fd8"/>
+    <path d="M6 23h7V12h7v16h7V17h7" stroke="white" stroke-width="3.5" fill="none"/></svg>
+  <strong>Patchwork</strong><span>Structural editor</span>
+  <small id="environment">F07 &nbsp; / &nbsp; Model only</small>
+</header>
+<main>
+  <div class="bar">
+    <h1>Composition</h1>
+    <span id="revision"></span>
+    <button id="undo">↶ &nbsp; Undo</button>
+  </div>
+  <div class="desk">
+    <section class="board" aria-label="Nested stages">
+      <div id="tree"></div>
+    </section>
+    <section class="inspector">
+      <h2>Inspector</h2>
+      <p id="path"></p>
+      <h3 id="selection"></h3>
+      <p id="ports"></p>
+      <form id="stage">
+        <label>Primitive<select id="kind"></select></label>
+        <label id="field">Value <input type="number" id="value" required></label>
+        <button class="primary">Apply edit</button>
+      </form>
+      <button id="swap">⇄ &nbsp; Swap children</button>
+    </section>
+    <form id="grouped">
+      <label for="source">Grouped text</label>
+      <input id="source" spellcheck="false" autocomplete="off">
+      <button title="Import with fresh IDs and clear undo history">Import</button>
+    </form>
+  </div>
+  <p id="status" role="status">Select a stage or a group to edit. Import assigns fresh IDs and clears undo history.</p>
+  <section class="monitor">
+    <div class="bar">
+      <h2>Output probe</h2>
+      <span id="health"></span>
+      <select id="rate" aria-label="Reopen synthetic stream at sample rate">
+        <option value="48000">48,000 Hz</option><option value="44100">44,100 Hz</option>
+      </select>
+      <button id="stall">Stall display</button>
+    </div>
+    <div class="measure">
+      <svg aria-hidden="true" viewBox="0 0 766 120" preserveAspectRatio="none">
+        <path d="M0 60H766" stroke="#657394"/>
+        <polyline id="wave" stroke="#91efce" stroke-width="2.5" fill="none"/>
+      </svg>
+      <div><small>Peak level</small><strong id="peak"></strong><span id="window"></span></div>
+    </div>
+    <footer><span>Synthetic trace · Independent of edits</span><span id="stats"></span></footer>
+  </section>
+</main>
+</body>
+</html>

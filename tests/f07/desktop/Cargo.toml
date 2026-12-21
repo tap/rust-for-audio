@@ -1,0 +1,15 @@
+[package]
+name = "editor-check"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[dependencies]
+tauri = { version = "=2.13.1", default-features = false, features = ["test", "wry", "x11", "custom-protocol"] }
+
+[build-dependencies]
+tauri-build = "2"
+
+[workspace]
+resolver = "3"
