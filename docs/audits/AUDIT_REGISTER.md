@@ -1,5 +1,13 @@
 # RFC-0001 audit register
 
+## M2 human trial update
+
+**2026-12-21 UTC · through [`439f0a9`](https://github.com/tap/rust-for-audio/commit/439f0a9af0f6a04624bbd04bf5f77a7e1ce26d5c).** The owner reported successful human trials on macOS and on Windows using the Windows Subsystem for Linux (WSL). Both outcomes are reported in aggregate. No participant data, task-level scores or assumptions about assistance are included.
+
+The [pilot materials](../../pilot/README.md) are unchanged from [`cfcab5c`](https://github.com/tap/rust-for-audio/tree/cfcab5ce33ec5d7414dbd109f5861ed5888ba2b9/pilot). The report does not establish which commands each reader ran, whether the later [setup companion](../PILOT_SETUP.md) was used, or native Windows compatibility. Use the [M2 criteria](../PEDAGOGY.md#pilot-evaluation) for the separate pacing decision. The continuous I.01–18 replay belongs to M3.
+
+The owner approved merging PRs #16–21. See the independent follow-up reviews for the [register](followup/register.md), [handoff](followup/handoff.md), [timing evidence](followup/performance.md), [pilot setup](followup/pilot.md), [editor](followup/editor.md) and [compiler](followup/compiler.md). Licensing is deferred. Live admission, generated native execution and release permissions remain open.
+
 ## Open decisions after PR 15
 
 **2026-12-21 UTC · through [`22b6826`](https://github.com/tap/rust-for-audio/commit/22b68269947badedc4172296d6c81e80f58a5612).** [#4](https://github.com/tap/rust-for-audio/pull/4) brought the RFC and audits from #1–3 to main. The owner approved merging #10–15. [#10](https://github.com/tap/rust-for-audio/pull/10) integrated #8 and #9. The merges establish which revisions landed. Individual risk decisions, [ADR approvals](../decisions/README.md), milestone acceptance and permission to release require their own records.
@@ -8,7 +16,7 @@
 
 1. **Keep unsafe or unqualified paths closed.** F06 failed its synthetic timing screen. Keep processing offline, F02 owners on their creating thread and generated native execution disabled. Apply the F04 target policy before any generated call. F05 and F06 must cover each actual live backend, including the reference engine.
 2. **Keep licensing deferred.** Follow the [F01 permissions by operation](../../tests/f01/README.md#rights-by-operation). Keep restricted inputs, outputs and logs local. No new rights for hosted native checks, export or distribution follow from the reviews.
-3. **Collect the missing learner evidence.** The two reported trial environments are macOS and Windows via WSL. Learner outcomes are pending. Before scaling to M3, obtain a pacing decision and [owner decisions on each failed or untested M0a dependency](../ROADMAP.md#dependencies-and-scope).
+3. **Review learner evidence.** The [M2 update](#m2-human-trial-update) supersedes the pending outcome recorded at this revision. Before scaling to M3, obtain a pacing decision and [owner decisions on each failed or untested M0a dependency](../ROADMAP.md#dependencies-and-scope).
 
 ### Evidence and next checks
 
@@ -102,7 +110,7 @@ Each finding appears once in this table. Grouping preserves differences in scope
 
 ## Independent reports
 
-Each report includes assumptions, commands, checks, counterexamples, limits and proposed closure criteria. Source links refer to the reviewed commit. Each round used nine fresh contexts with the [common prompt and assigned lens](PROTOCOL.md). Reviewers read all 18 tracked files in the first round and all 27 in the second. Severity counts below describe the first round. These are independent AI reviews of a documentation draft. The C++ newcomer review simulates a learner walkthrough. A human pilot, upstream source audit, feasibility experiments and implementation tests remain pending.
+Each report includes assumptions, commands, checks, counterexamples, limits and proposed closure criteria. Source links refer to the reviewed commit. Each round used nine fresh contexts with the [common prompt and assigned lens](PROTOCOL.md). Reviewers read all 18 tracked files in the first round and all 27 in the second. Severity counts below describe the first round. These are independent AI reviews of a documentation draft. The C++ newcomer review simulates a learner walkthrough. At that review, a human pilot, upstream source audit, feasibility experiments and implementation tests were pending.
 
 | First report | First verdict | High | Medium | Low | Revision review |
 |---|---|---:|---:|---:|---|
