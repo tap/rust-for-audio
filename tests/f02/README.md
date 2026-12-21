@@ -90,7 +90,7 @@ At `0106bddb835a85cba59c61dd3d0128e9a4a5ce05`, exit 101 and a generic equality f
 - For the first isolated +½ impulse, a quarter gain followed by a two-frame delay produces [0, 0, ⅛]. The half-gain prediction is [0, 0, ¼]. Require that exact mismatch at owner.rs line 106, column 5.
 - Keep the same changed native archive. In the disposable Rust copy, change the initial count expectation to [1, 0, 0] and rebuild. Require [0, 0, 0] against [1, 0, 0] at line 170, column 5, before any impulse. The same gain matcher must reject this panic.
 
-2026-12-21 UTC, same inputs, tools and commands as above, GNU sed 4.9 for the private edit. Bash syntax and rustfmt passed. Both ordinary and sanitized replays passed, including both status-101 controls. Only the sample mismatch qualified as gain evidence. No sanitizer report appeared. The sanitized replay again ran locally outside the sandbox. All previously recorded executable and object hashes matched. The revised runner and additional controls have these SHA-256 values. Re-review remains pending.
+2026-12-21 UTC, same inputs, tools and commands as above, GNU sed 4.9 for the private edit. Bash syntax and rustfmt passed. Both ordinary and sanitized replays passed, including both status-101 controls. Only the sample mismatch qualified as gain evidence. No sanitizer report appeared. The sanitized replay again ran locally outside the sandbox. All previously recorded executable and object hashes matched. The revised runner and additional controls have these SHA-256 values. See the [independent re-review](../../docs/audits/experiments/sanitizers.md).
 
 | File | SHA-256 |
 |---|---|
