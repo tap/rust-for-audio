@@ -2,14 +2,22 @@
 
 | Milestone | Work | Acceptance / exit |
 |---|---|---|
-| M0 foundation | RFC, adversarial reviews, risk register, ADRs | Owner approves charter/curriculum, blocking findings resolved, permissions/licensing path documented. No production code. |
-| M0a risk spikes | FEASIBILITY F01–F08 (thin, timeboxed prototypes on separate PRs) | Evidence for actual Catenae ABI/semantics, Clang/ORC in-memory path, RT publication, Tauri host; failures recorded and scope revised. |
-| M1 infrastructure | Cargo workspace, mdBook template, test/listing inclusion, inexpensive CI, reproducible publication | Green core checks, expected-failure check, one source-derived listing and generated plot, PDF proof; supported versions/adrs pinned. |
-| M2 pilot | I.03, I.09–10, I.18 | Working examples, solutions and independent Rust, DSP and C++-new-to-Rust review; pacing accepted by owner. |
-| M3 Volume I | Remaining foundations, synthesizer | All I lessons satisfy style/verification; tagged reproducible HTML/PDF and source samples; capstone runnable offline. |
-| M4 Volume II | Composition, memory/contracts, Rust/C++ integration, host | Section gates in curriculum; pinned Catenae tests; RT caveats and measured hardware evidence; reference baseline. |
-| M5 Volume III | Original Tauri workbench, structural model, reference plan | Round-trip, compatibility, usable diagnostics, device/offline and session tests, host builds. |
-| M6 Volume IV | Compiler, Clang/ORC, live kernels | Actual supported Catenae JIT demonstrated without intermediate shared library; oracle tests; retirement review, failure fallback, target security/packaging caveats. |
+| M0 foundation | Review RFC, audit and proposed dispositions | Independent re-review, owner dispositions per [protocol](audits/PROTOCOL.md), documented permission path and manual baseline approval. |
+| M0a risk experiments | Separately authorized [F01–F07](FEASIBILITY.md) | Record pass, failure or missing evidence for each supported scope. Owner reviews scope changes and remaining risks before M3. |
+| M1 infrastructure | F08 publishing proof and CI | Pinned core target and toolchain, locked example, verified HTML and PDF, diagnostic and plot, simulated required-job matrix and trusted release rehearsal. |
+| M2 pilot | Prepared entry to I.03, I.09–10 and I.18 | Complete the [pilot](PEDAGOGY.md#pilot-evaluation) with runnable bridges and unassisted tasks, solutions and independent Rust, DSP and newcomer reviews. Owner accepts pacing. |
+| M3 Volume I | Foundations and offline synthesizer | Replay I.01–18 continuously, verify all lessons and render the capstone offline. |
+| M4 Volume II | Engine, host, actual Catenae | F01–02 and V13 for each native claim. F05 for actual owner transfer, F06 for every live profile. Include reference traces and independently reviewed safety evidence. |
+| M5 Volume III | Structural editor and reference engine | F07, frontend learner trial, V15, independent headless and editor builds. Require F01 fixtures for verified routing. Gate III.20 live swaps on F05–06, V09–12 and retirement review with the reference engine. |
+| M6 Volume IV | Actual Catenae via embedded Clang and ORC | Repeat F03–06 with installed package and real stateful kernel. Require V14, recovery and independent ABI, executable memory, migration and retirement reviews. Repeat the standalone M5 build. |
+
+## Dependencies and scope
+
+After M0, M1 can proceed alongside M0a. Start the native path with F01, then F02, then F03 with the F04 target policy in place. Finish F04 packaging with the demonstrated pipeline. F05–07 can use synthetic fixtures early. Repeat on real backends before extending claims. F08 belongs to M1 alone.
+
+M2 depends on M1 and can test Rust instruction while architectural risks remain open. Before scaling to M3, review M0a evidence and record an owner decision for every failure or untested dependency. Keep affected claims pending or revise their scope explicitly. A reference demonstration cannot satisfy R3 or R5. A stop/restart demonstration leaves seamless replacement pending. Required checks that cannot run block the affected feature.
+
+For **each M3–M6 release**, require [independent replay](PEDAGOGY.md#independent-release-replay) from the volume’s named starting snapshot through its capstone, tested exercises, matched tagged HTML/PDF and V16–17. Record exact dependency and permission requirements including local-only configurations. Missing prerequisites or artifacts fail that release.
 
 No deadlines or page-count commitments; initial target 200–300 pages per earlier volume, 250–350 for IV only as a planning heuristic. Pilot lesson feedback drives actual length.
 
@@ -45,7 +53,7 @@ Each milestone gets an issue/PR with requirement IDs, acceptance criteria, exact
 | Wrong semantic assumption about parallel/steady | Corrupts composition | F01 pinned semantic audit |
 | JIT code freed while in flight | UB/crash | F05 lifetime design / independent safety review |
 | Callback overload during graph replacement | Glitches | F05/F06 headroom and controlled transitions |
-| Frontend overburdens processing or learner | UI latency / pedagogy failure | F07 and pilot |
+| Frontend overburdens processing or learner | UI latency / pedagogy failure | F07 stall test and M5 frontend learner trial |
 | Unverified generated listings | Misleads reader | F08 source-of-truth and compiler checks |
 | Scope explosion / maintenance | Project stalls | Independent capstones, small PRs, optional direct LLVM lowering |
-| Public CI cost, supply chain | Cost or secret exposure | Minimal permissions, relevant jobs, reviewed pins, no secrets |
+| Public CI cost, supply chain | Cost or secret exposure | M1 required result, isolated PR jobs and V17 release trust |
