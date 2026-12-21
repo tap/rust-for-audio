@@ -21,6 +21,8 @@ expect_block() {
     [[ $output == *"Setup blocked."*"$reason"* ]] || { echo "$output" >&2; exit 1; }
 }
 
+expect_block "unset CARGO_TARGET_DIR" CARGO_TARGET_DIR=/dev/null/target
+unset CARGO_TARGET_DIR
 bash "$probe"
 expect_block "Missing rustc" RUSTUP_HOME="$scratch/empty"
 printf '#!/bin/sh\necho "rustc 1.88.1"\n' > "$scratch/bad-version/rustc"

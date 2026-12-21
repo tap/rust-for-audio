@@ -10,6 +10,10 @@ stop_setup() {
 
 [[ -f rust-toolchain.toml && -f pilot/README.md ]] ||
     stop_setup "Open Bash at the repository root."
+# A disposable target would mask the trial shell's output directory override.
+if [[ -n ${CARGO_TARGET_DIR+x} ]]; then
+    stop_setup "Run unset CARGO_TARGET_DIR in the trial shell and repeat the check."
+fi
 for tool in python3 rustup rustc cargo g++ mktemp cp mkdir; do
     command -v "$tool" >/dev/null || stop_setup "Missing $tool in PATH."
 done

@@ -4,15 +4,19 @@ Use this companion **before Entry A** in a fresh checkout. The original guide as
 
 ## Choose one terminal
 
-Prepare missing tools while online. Run commands one line at a time. After installing tools, open a fresh Bash shell in the checkout directory containing `pilot/` and `rust-toolchain.toml`.
+Prepare missing tools while online. Run commands one line at a time.
 
-- **macOS** — In Terminal, run `xcode-select --install` if you need [Apple’s command line tools](https://developer.apple.com/xcode/resources/). Complete the dialog. The guide calls `g++`, which may use Apple Clang. For [Homebrew Python 3.12](https://formulae.brew.sh/formula/python@3.12), run `brew install python@3.12`. Start Bash with `bash`, then run `export PATH="$(brew --prefix python@3.12)/libexec/bin:$PATH"` in that shell to select `python3`.
+- **macOS** — In Terminal, run `xcode-select --install` if you need [Apple’s command line tools](https://developer.apple.com/xcode/resources/). Complete the dialog. The guide calls `g++`, which may use Apple Clang. For [Homebrew Python 3.12](https://formulae.brew.sh/formula/python@3.12), first [install Homebrew](https://brew.sh/) if needed. Follow its “Next steps” to add `brew` to your shell’s search path (`PATH`). Check `command -v brew`, then run `brew install python@3.12`.
 - **Windows via WSL** — If needed, follow [Microsoft’s WSL installation steps](https://learn.microsoft.com/windows/wsl/install). For Ubuntu 24.04 run `wsl --install -d Ubuntu-24.04` in administrator PowerShell and restart if prompted. Open Ubuntu, finish account setup and keep the checkout under your Linux home directory (`~`). Use Ubuntu Bash and Linux installations of every tool for all remaining commands.
 - **Linux or WSL** — In Ubuntu 24.04 Bash use `sudo apt update` then `sudo apt install build-essential python3`. On other distributions ensure `python3` selects Python 3.12 and install a C++17 compiler available as `g++`, standard headers and a linker.
 
 ## Check the tools
 
-Install [rustup](https://rustup.rs/) in the chosen environment and follow its shell instructions. Rustup selects the compiler (`rustc`) and build tool (`cargo`). From the checkout root in Bash, prepare the pinned version once while online.
+Install [rustup](https://rustup.rs/) in the chosen environment and follow its shell instructions. Rustup selects the compiler (`rustc`) and build tool (`cargo`). Open a fresh Bash shell (`bash`) in the checkout directory containing `pilot/` and `rust-toolchain.toml`.
+
+On macOS with Homebrew, run `export PATH="$(brew --prefix python@3.12)/libexec/bin:$PATH"` in this final Bash session to select `python3`. Repeat this step if you restart Bash.
+
+From the checkout root in Bash, prepare the pinned version once while online.
 
 ```bash
 rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
@@ -25,6 +29,8 @@ bash tools/pilot-preflight.sh
 ```
 
 Expect Python 3.12, rustc and cargo 1.88.0, then **Setup passed**. The check builds and runs disposable Rust and C++ programs and removes them. It reads no answers and grades no tasks. If blocked, check `pwd` for the current directory and `command -v python3 rustup rustc cargo g++` for the selected programs. Correct the missing tool, version or directory and repeat. Temporary directories must allow execution.
+
+If `CARGO_TARGET_DIR` is set, the check stops because its disposable build directory could hide a problem with Cargo’s output location during the trial. Run `unset CARGO_TARGET_DIR` in the trial shell and repeat the check there.
 
 Open a private copy of the [blank trial sheet](../pilot/TRIAL.md). Continue with the [reader guide](../pilot/README.md) in this Bash session. The online install line in Entry A is already done. Resume at `rustc --version` and keep the same shell so it remembers `LAB`. Keep reviews, verification code and solutions closed until all attempts are recorded.
 
