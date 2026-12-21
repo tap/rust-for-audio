@@ -103,7 +103,7 @@ Binding changes follow a scripted trace, without engine confirmation.
 
 ### Shared Debian 13 x86-64 replay
 
-Base `439f0a9` with the two scripts above, combined digest
+Base `439f0a9`, scripts at `78dc323` before a comment clarification, combined digest
 `ed5e7d004dfc7aefbb6b7e98e6c5abf213adcc94707ee6771236c803a4167053`.
 Syntax, seven model cases, browser smoke and both new stalls passed.
 Chromium required an approved process outside the socket-restricted sandbox.

@@ -39,7 +39,7 @@ async function exercise(stall) {
   }
   try {
     if (await next() !== "ready") throw Error("Worker startup");
-    // Deliberate main-thread CPU stall. A synchronous XHR also suspended the worker.
+    // Confirm the worker received the first pull before blocking the event loop.
     if (await request() !== "started") throw Error("Start handshake");
     const first = next();
     const start = now();
