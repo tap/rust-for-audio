@@ -1,5 +1,11 @@
 # RFC-0001 audit register
 
+## First implementation reviews
+
+**Revise both drafts.** The [F08 and F01 review register](f08-f01/README.md) records the independent verdicts, counterexamples and proposed closure checks for [PR #5](https://github.com/tap/rust-for-audio/pull/5) and [PR #6](https://github.com/tap/rust-for-audio/pull/6). These findings concern the two experiments. The earlier plan reviews below retain their original scope and status at review time.
+
+## Foundation review history
+
 **Ready for owner review.** Nine independent AI reviewers checked the [revised plan in PR #3](https://github.com/tap/rust-for-audio/pull/3) on 2026-12-21 UTC. All nine found the original acceptance criteria addressed at the planning stage. The [reports](#independent-reports) distinguish that judgment from the execution evidence due later. Owner disposition remains open for the 51 original findings and one new finding.
 
 ## Revision review
