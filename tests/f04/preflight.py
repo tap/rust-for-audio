@@ -52,9 +52,12 @@ def denial(t, *, requested_generation):
         return "CPU"
     if t.reads != READS:
         return "dependency"
-    if t.generation != requested_generation:
+    # bool is an int subclass, and 7.0 compares equal to 7.
+    if (type(requested_generation) is not int or type(t.generation) is not int
+            or t.generation != requested_generation):
         return "generation"
-    if t.definitions != ((requested_generation, "process"),):
+    if (t.definitions != ((requested_generation, "process"),)
+            or type(t.definitions[0][0]) is not int):
         return "entry ownership"
     if t.imports != (("IR", ()), ("object", ()), ("relocation", ())):
         return "import"
@@ -119,6 +122,20 @@ def install(data, destination):
 
 
 class Target(unittest.TestCase):
+    def test_generation_types(self):
+        def decision(request, generation, owner):
+            model = Trace(review="fixture-only", writable_alias=False,
+                          generation=generation, definitions=((owner, "process"),))
+            return denial(model, requested_generation=request)
+
+        self.assertEqual(decision(None, None, None), "generation")
+        for valid, wrong in ((1, True), (7, 7.0), (7, None)):
+            with self.subTest(valid=valid, wrong=wrong):
+                self.assertIsNone(decision(valid, valid, valid))
+                self.assertEqual(decision(wrong, valid, valid), "generation")
+                self.assertEqual(decision(valid, wrong, valid), "generation")
+                self.assertEqual(decision(valid, valid, wrong), "entry ownership")
+
     def test_denials(self):
         model = Trace(review="fixture-only", writable_alias=False)
         requested = 7
