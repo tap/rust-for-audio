@@ -24,7 +24,16 @@ python -m http.server 8000 --bind 127.0.0.1 --directory target/f08/html
 
 Open [the example](http://127.0.0.1:8000/gain.html) and compare with `target/f08/gain.pdf`. Retain the build's `evidence.json`, `samples.json` and `diagnostic.jsonl` locally. Discard results after any failure. The scripts and manifest are specific to these paths and one target.
 
-## Observations
+## Revisions for [audit #7](https://github.com/tap/rust-for-audio/pull/7)
+
+Run the full replay above, including the negative controls. The data below under **Original observations** describe the pre-review build. Use the revised candidate's `target/f08/evidence.json` for its own hashes. The audit register tracks re-review by commit.
+
+- **G1** requires the exact named regression to execute successfully in both profiles. Check both binaries against the complete trace. Omission, ignore and wrong release-only output have distinct controls.
+- **G2** uses the entire standalone fixture without hidden setup. Verify the moved binding, move and final read by their byte ranges relative to the anchor, with the pinned diagnostic in both compilations. Reject a partial move and a same-coordinate error in setup. **G3** must insert the single shared borrow. A clone, including shadowing after the borrow, fails.
+- Compare reviewed shell commands against the source, HTML and printed text. Execute only the reviewed argument lists. The proof uses Poppler layout extraction with this specific stylesheet. Only code has a left indent. Each heading owns its entire set of indented lines, including commands. Ignore empty lines, trailing presentation spaces and common indentation. Reject swaps, repeats, extra lines and a missing caption or image. The image check covers page and pixel dimensions. Visual review remains necessary.
+- Stage only the seven reviewed book and listing files for mdBook. Reject links in those paths. Compare generated HTML assets with [the expected paths](html-assets.txt) before recording hashes. Test both ignored pre-build inputs and unexpected outputs introduced before recording, as well as later substitutions. This limits the paths crossing the boundary. It cannot authorize the content of approved paths or authenticate the builder.
+
+## Original observations
 
 Tested commit `5e58f24bfbe03d0b6895fb2fdc7d532ea18d19d2`, clean detached worktree, Debian 13, x86_64-unknown-linux-gnu. Rust 1.88.0 (6b00bc388), edition 2024, stock debug and release profiles, default features, no extra flags or dependencies. The only member is the gain binary. No library doctests apply. V05 uses mdBook tests and independent source comparisons.
 

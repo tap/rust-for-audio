@@ -10,7 +10,9 @@ Predict the two peaks before you run this example. Each frame holds one mono sam
 {{#include ../../../examples/gain/src/main.rs:half_level}}
 ```
 
-![Sample amplitudes by frame. The input peaks at plus and minus 1 and the output peaks at plus and minus 0.5, at frames 2 and 6.](gain.png)
+![Input and output amplitudes in full-scale units by frame.](gain.png)
+
+**Peak check.** At frames 2 and 6, input peaks of +1 and −1 FS become +0.5 and −0.5 FS.
 
 **Try it.** In Bash at the repository root, after setup, run the commands below. The first prints the input and output. In `examples/gain/src/main.rs`, change the multiplier to `0.25`. Predict the new peak, rerun both commands, then restore `0.5` to make the regression pass.
 

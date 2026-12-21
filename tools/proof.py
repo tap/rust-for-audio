@@ -43,6 +43,10 @@ def check_sources():
     chapter = (BOOK / "src/gain.md").read_text()
     includes = re.findall(r"^```(rust[^\n]*)\n(.+?)\n```$", chapter, re.M | re.S)
     require(len(includes) == len(LISTINGS), "unexpected listing count")
+    commands = re.findall(r"^```sh\n(.+?)\n```$", chapter, re.M | re.S)
+    require(len(commands) == len(COMMANDS), "unexpected command count")
+    for key, block in zip(COMMANDS, commands):
+        require(block == COMMANDS[key], f"{key}: printed command drift")
     sources = {}
     for (kind, include), (key, expected, name, anchor, _) in zip(includes, LISTINGS):
         path = Path(name)
@@ -59,31 +63,66 @@ def check_sources():
     return sources
 
 
-def check_diagnostic(path):
+HEADINGS = {"G1": "Runnable · G1", "G2": "Compile-fail · G2", "G3": "Repair · G3"}
+COMMANDS = {
+    "G1": "cargo run --locked --offline -p gain\ncargo test --locked --offline -p gain",
+    "G2": "rustc --edition=2024 exercises/ownership/moved.rs --out-dir target",
+    "G3": "rustc --edition=2024 solutions/ownership/borrowed.rs --out-dir target\n./target/borrowed",
+}
+CAPTION = "Peak check. At frames 2 and 6, input peaks of +1 and −1 FS become +0.5 and −0.5 FS."
+BOOK_INPUTS = [BOOK / name for name in ("book.toml", "proof.css", "src/SUMMARY.md", "src/gain.md")]
+BOOK_INPUTS += [Path(row[2]) for row in LISTINGS]
+
+
+def compile_error(path, output_dir):
     result = subprocess.run(
-        ["rustc", "--edition=2024", "--error-format=json", path, "--out-dir", OUTPUT],
+        ["rustc", "--edition=2024", "--error-format=json", path, "--out-dir", output_dir],
         text=True, capture_output=True,
     )
-    (OUTPUT / "diagnostic.jsonl").write_text(result.stderr)
+    (Path(output_dir) / "diagnostic.jsonl").write_text(result.stderr)
     errors = [json.loads(line) for line in result.stderr.splitlines()]
     primary = [e for e in errors if e["level"] == "error" and (e["code"] or e["spans"])]
     require(result.returncode == 1 and len(primary) == 1, "G2: expected one error")
-    error = primary[0]
-    locations = [(s["file_name"], s["line_start"], s["column_start"])
-                 for s in error["spans"] if s["is_primary"]]
-    require(error["code"] and error["code"]["code"] == LISTINGS[1][4]
-            and locations == [(str(path), 6, 15)], "G2: wrong cause or teaching span")
+    return primary[0]
+
+
+def check_diagnostic(path):
+    # The complete example and the standalone excerpt must teach the same move.
+    error = compile_error(path, OUTPUT)
+    data = path.read_bytes()
+    start, end = b"// ANCHOR: moved\n", b"// ANCHOR_END: moved\n"
+    require(data.startswith(start) and data.endswith(end), "G2: hidden setup outside anchor")
+    excerpt = data[len(start):-len(end)]
+
+    def check_span(item, filename, offset):
+        spans = [(s["byte_start"] - offset, s["byte_end"] - offset, s["is_primary"])
+                 for s in item["spans"] if s["file_name"] == str(filename)]
+        require(item["code"] and item["code"]["code"] == LISTINGS[1][4]
+                and item["message"] == "borrow of moved value: `samples`"
+                and sorted(spans) == [(20, 27, False), (66, 73, False), (115, 126, True)]
+                and len(item["spans"]) == 3 and len(excerpt) >= 126
+                and excerpt[66:73] == b"samples" and excerpt[115:126] == b"{samples:?}",
+                "G2: wrong cause or teaching span")
+
+    check_span(error, path, len(start))
+    with tempfile.TemporaryDirectory() as work:
+        standalone = Path(work) / "excerpt.rs"
+        standalone.write_bytes(excerpt)
+        check_span(compile_error(standalone, work), standalone, 0)
 
 
 def check_gain():
-    test = LISTINGS[0][4]
-    tests = run("cargo", "test", "--locked", "--offline", "-p", "gain", "--", "--list")
-    require(f"tests::{test}: test" in tests.splitlines(), "G1: missing target test")
-    run("cargo", "test", "--locked", "--offline", "-p", "gain")
-    output = run("cargo", "run", "--quiet", "--locked", "--offline", "-p", "gain")
-    frames, processed = [json.loads(line) for line in output.splitlines()]
-    require(frames == [0, .5, 1, .5, 0, -.5, -1, -.5, 0], "G1: unexpected stimulus")
-    require(processed == [0, .25, .5, .25, 0, -.25, -.5, -.25, 0], "G1: wrong gain")
+    name = "tests::" + LISTINGS[0][4]
+    for profile, flags in (("debug", []), ("release", ["--release"])):
+        test = [*COMMANDS["G1"].splitlines()[1].split(), *flags]
+        result = run(*test, "--", "--exact", name)
+        require(f"test {name} ... ok" in result.splitlines(),
+                f"G1: missing target test or skipped in {profile}")
+        output = run(*COMMANDS["G1"].splitlines()[0].split(), *flags)
+        frames, processed = [json.loads(line) for line in output.splitlines()]
+        require(frames == [0, .5, 1, .5, 0, -.5, -1, -.5, 0], "G1: unexpected stimulus")
+        require(processed == [0, .25, .5, .25, 0, -.25, -.5, -.25, 0],
+                f"G1: wrong gain in {profile}")
     (OUTPUT / "samples.json").write_text(json.dumps([frames, processed]) + "\n")
     return frames, processed
 
@@ -94,6 +133,22 @@ def check_repair():
                         "--out-dir", work], check=True, capture_output=True)
         repaired = run(Path(work) / "borrowed")
     require(repaired.splitlines() == [LISTINGS[2][4]] * 2, "G3: repair changed the data")
+    moved = Path(LISTINGS[1][2]).read_text().replace("ANCHOR: moved", "ANCHOR: borrowed")
+    moved = moved.replace("ANCHOR_END: moved", "ANCHOR_END: borrowed")
+    require(moved.count("let next = samples;") == 1 and
+            Path(LISTINGS[2][2]).read_text() == moved.replace("= samples;", "= &samples;"),
+            "G3: expected only the shared borrow edit")
+
+
+def replay_commands():
+    # Execute the reviewed argv only. Never evaluate shell from the manuscript.
+    for line in COMMANDS["G1"].splitlines():
+        run(*line.split())
+    result = subprocess.run(COMMANDS["G2"].split(), text=True, capture_output=True)
+    require(result.returncode == 1 and "error[E0382]" in result.stderr, "G2: printed command")
+    build, launch = COMMANDS["G3"].splitlines()
+    run(*build.split())
+    require(run(*launch.split()).splitlines() == [LISTINGS[2][4]] * 2, "G3: printed command")
 
 
 def plot(frames, processed):
@@ -114,41 +169,81 @@ def plot(frames, processed):
 def check_pdf(path, sources):
     pages = run("pdftotext", "-layout", path, "-").strip().split("\f")
     require(len(pages) == 2, "expected two proof pages")
-    for key, source in sources.items():
-        page = pages[0 if key == "G1" else 1]
-        # Poppler adds the page margin and removes blank code lines.
-        lines = [line for line in source.splitlines() if line]
-        extracted = [line.rstrip() for line in page.splitlines() if line.strip()]
-        starts = [i for i, line in enumerate(extracted) if line.lstrip() == lines[0]]
-        for i in starts:
-            offset = len(extracted[i]) - len(lines[0])
-            if extracted[i:i+len(lines)] == [" " * offset + line for line in lines]:
-                break
-        else:
-            raise ValueError(f"{key}: stale or altered PDF listing")
+    require(CAPTION in " ".join(pages[0].split()), "G1: missing PDF peak caption")
+    images = run("pdfimages", "-list", path)
+    require(re.search(r"^\s*1\s+\d+\s+image\s+1332\s+423\b", images, re.M),
+            "G1: missing PDF plot")
+    for page, keys in zip(pages, (["G1"], ["G2", "G3"])):
+        # This print stylesheet indents only code. Compare every indented
+        # line under its own heading, including the terminal commands.
+        sections = re.split(r"(?m)^(Runnable · G1|Compile-fail · G2|Repair · G3)", page)
+        require(sections[1::2] == [HEADINGS[k] for k in keys], "wrong PDF headings")
+        require(not re.search(r'(?m)^ +\S', sections[0]), 'unexpected code before heading')
+        for key, body in zip(keys, sections[2::2]):
+            lines = [line.rstrip() for line in body.splitlines()[1:] if line.strip()]
+            code = [line for line in lines if line.startswith(" ")]
+            expected = [line for line in sources[key].splitlines() if line]
+            expected += COMMANDS[key].splitlines()
+            indent = len(code[0]) - len(code[0].lstrip()) if code else 0
+            require(code == [" " * indent + line for line in expected],
+                    f"{key}: stale or altered PDF listing or command")
+
+
+def build_book():
+    # Only the reviewed manuscript and listing files cross into mdBook.
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        for path in BOOK_INPUTS:
+            require(path.resolve() == Path.cwd() / path, f"unexpected link: {path}")
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, root / path)
+        run("mdbook", "test", root / BOOK)
+        run("mdbook", "build", root / BOOK, "--dest-dir", SITE.resolve())
+
+
+def verify_assets():
+    expected = set(Path("tools/html-assets.txt").read_text().splitlines())
+    actual = set()
+    for path in SITE.rglob("*"):
+        require(not path.is_symlink(), "unexpected asset link")
+        if not path.is_dir():
+            require(path.is_file(), "unexpected asset type")
+            actual.add(str(path.relative_to(SITE)))
+    require(actual == expected, f"unexpected or missing assets: {actual ^ expected}")
+
+
+def check_html(article, sources):
+    blocks = article.select("pre code")
+    require(len(blocks) == 2 * len(sources), "unexpected code block")
+    for i, (key, source) in enumerate(sources.items()):
+        rust, shell = blocks[i*2:i*2+2]
+        require("language-rust" in rust["class"] and
+                ("compile_fail" in rust["class"]) == (key == "G2")
+                and rust.get_text().rstrip("\n") == source, f"{key}: HTML differs from source")
+        require("language-sh" in shell["class"] and
+                shell.get_text().rstrip("\n") == COMMANDS[key], f"{key}: HTML command drift")
+    figure = article.find("img", src="gain.png")
+    require(figure and figure.get("alt") and CAPTION in article.get_text(),
+            "G1: missing plot, alternative or peak caption")
 
 
 def build():
     require(run("mdbook", "--version").strip() == "mdbook v0.4.52", "wrong mdBook")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     sources = check_sources()
+    run("git", "ls-files", "--error-unmatch", *BOOK_INPUTS)
     frames, processed = check_gain()
     check_diagnostic(Path(LISTINGS[1][2]))
     check_repair()
-    run("mdbook", "test", BOOK)
-    run("mdbook", "build", BOOK, "--dest-dir", SITE.resolve())
+    replay_commands()
+    build_book()
     plot(frames, processed)
     article = BeautifulSoup((SITE / "gain.html").read_text(), "html.parser").main
-    blocks = article.select("pre code.language-rust")
-    require(len(article.select("pre code")) == len(sources) + 3, "unexpected code block")
-    require(len(blocks) == len(sources), "missing HTML listings")
-    for block, (key, source) in zip(blocks, sources.items()):
-        require(block.get_text().rstrip("\n") == source, f"{key}: HTML differs from source")
-    figure = article.find("img", src="gain.png")
-    require(figure and figure.get("alt"), "missing plot or alternative text")
+    check_html(article, sources)
     HTML(string=str(article), base_url=str(SITE.resolve()) + "/").write_pdf(
         PDF, stylesheets=[str(SITE / "proof.css")])
     check_pdf(PDF, sources)
+    verify_assets()
     evidence = {
         "commit": run("git", "rev-parse", "HEAD").strip(),
         "tree": run("git", "rev-parse", "HEAD^{tree}").strip(),
