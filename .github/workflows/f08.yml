@@ -21,6 +21,10 @@ jobs:
           persist-credentials: false
       - run: rustup show active-toolchain
       - run: bash tools/check-rust.sh
+      - name: Replay M2 learner and solution checks
+        run: |
+          rustfmt --edition 2024 --check --config skip_children=true pilot/{checks,starter,guide,solutions}/*.rs
+          python3 pilot/run.py verify
       - id: report
         run: python3 tools/gate.py report
   publication:

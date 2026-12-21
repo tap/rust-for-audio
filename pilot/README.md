@@ -43,7 +43,7 @@ python3 pilot/run.py sample "$LAB/pulse/src/main.rs"
 
 Read [the guided tone](guide/tone.rs). `mod writer;` loads a sibling helper. A `let` binding gives a value a name. It is immutable unless marked `mut`. The expected parameter types of the helper select an unsigned 32-bit frame count and binary32 amplitude. `for i in 0..frames` visits each index starting at zero and excludes the upper limit. The remainder modulo four is 0–3, so the `as f32` conversion is exact here. Each step advances π/2 at 48 kHz. Predict the frequency and the first four samples.
 
-The supplied [writer](guide/writer.rs) creates a fresh mono signed 16-bit WAV. It refuses an existing file or missing directory. Pass a relative path and 1–48,000 frames to `open`. Each `sample` call appends one value in ±0.5 FS, rounding after scaling by 32,768. `finish` consumes the writer, verifies the count and flushes it. Failure stops this helper with a diagnostic. Revisit receivers at I.13 and error handling at I.15. This numerical stimulus has abrupt boundaries. Do not use it for playback.
+The supplied [writer](guide/writer.rs) creates a fresh mono signed 16-bit WAV. It refuses an existing file or missing directory. Pass a relative path and 1–48,000 frames to `open`. Each `sample` call appends one value in ±0.5 FS, rounding after scaling by 32,768. `finish` consumes the writer, verifies the count and flushes it. Failure stops this helper with a diagnostic. Revisit receivers at I.13, error handling at I.15 and the helper’s file and byte implementation at I.15 with the WAV reader. This numerical stimulus has abrupt boundaries. Do not use it for playback.
 
 ```bash
 cp pilot/guide/writer.rs "$LAB/"
@@ -60,7 +60,7 @@ Here `rustc` compiles one source and `-o` names the program. Parentheses run a s
 python3 pilot/run.py tone "$LAB/tone.rs"
 ```
 
-**Ownership lab.** In [buffer.rs](guide/buffer.rs), `vec!` constructs a vector owning heap storage. `Vec<f32>` names the vector type with binary32 elements. An index in square brackets reads a position starting at zero. Out-of-range indexing panics. The `?` inside a formatting field selects debug output. A binary32 value implements Copy, so reading it by value leaves it initialized. A vector does not. Moving it transfers ownership. The source may be assigned again if mutable. The owner releases storage when dropped. An explicit vector clone allocates separate storage for these elements.
+**Ownership lab.** In [buffer.rs](guide/buffer.rs), `vec!` constructs a vector owning heap storage. `Vec<f32>` names the vector type with binary32 elements. An index in square brackets reads a position starting at zero. Out-of-range indexing panics. Inside a format field, a name captures the corresponding local variable. The `?` inside a formatting field selects debug output. A binary32 value implements Copy, so reading it by value leaves it initialized. A vector does not. Moving it transfers ownership. The source may be assigned again if mutable. The owner releases storage when dropped. An explicit vector clone allocates separate storage for these elements.
 
 In [the C++ comparison](guide/move.cpp), distinguish binding an rvalue reference from selecting a move constructor. A moved-from vector remains valid with unspecified contents. Guard access by checking its size. Rust rejects reading the moved binding before reinitialization. Predict what each program below does, including whether it prints anything.
 
@@ -81,7 +81,16 @@ rustc --edition=2024 "$LAB/alias.rs" -o "$LAB/alias"
 rustc --explain E0502
 ```
 
-**Task B2 · ownership.** Copy the starter. `pub` makes the function available to the supplied checker. Each parameter gives a name, colon and type. Omitting a return type means there is no result for the caller to use. `.len()` borrows to count the elements. `*=` multiplies in place. Change the parameter so callers lend their original vector exclusively. Accept any length including zero, apply the signed factor once, and leave the same allocation and modified elements available to the caller. No cloning or replacement. Keep the function name and argument order. Predict which caller operations become legal after return. The checker builds your source as a library and links its own caller. A type error on the starter is intentional.
+**Borrowing practice.** In [lend.rs](guide/lend.rs) read the parameter as an exclusive borrow of a vector of binary32 samples. A function parameter has a name, colon and type. A caller passes `&mut a`. While the borrow is active only the function can use this access. The parameter binding itself need not be mutable to write through its reference. Indexing follows the reference automatically. The conditional block runs only if the length is positive. Without a return arrow the function returns the empty tuple `()`, called unit. Predict the change and the caller’s subsequent print. After repairing the alias example, run both programs.
+
+```bash
+rustc --edition=2024 "$LAB/alias.rs" -o "$LAB/alias"
+"$LAB/alias"
+rustc --edition=2024 pilot/guide/lend.rs -o "$LAB/lend"
+"$LAB/lend"
+```
+
+**Task B2 · ownership.** Copy the starter. `pub` makes the function available to the supplied checker. Each parameter gives a name, colon and type. Omitting a return type means there is no result for the caller to use. `.len()` borrows to count the elements. `*=` multiplies in place. Change the parameter so callers lend their original vector exclusively. Accept any length including zero, apply the signed factor once, and leave the same allocation and modified elements available to the caller. No cloning or replacement. Keep the function name and argument order. Explain why making a by-value binding mutable still transfers the vector. Predict which caller operations become legal after return. The checker builds your source as a library and links its own caller. A type error on the starter is intentional.
 
 ```bash
 cp pilot/starter/ownership.rs "$LAB/"
@@ -90,9 +99,9 @@ python3 pilot/run.py ownership "$LAB/ownership.rs"
 
 ## Entry C · I.11–17 preparation for I.18
 
-A slice is a borrowed window on contiguous elements. `&[f32]` is shared. `&mut [f32]` permits mutation. Borrowing the full vector as a slice lets a processor operate without resizing it. In [iteration.rs](guide/iteration.rs), `struct` groups named fields. The expression with braces supplies each field. A trait specifies behavior. Its method signature ends with a semicolon. `impl Stage for Gain` supplies that behavior for the type. `&mut self` is the exclusive receiver. The dot call borrows the instance for the call. Access fields by name with a dot. The arrow declares the return type. A final expression without a semicolon supplies its value.
+A slice is a borrowed window on contiguous elements. `&[f32]` is shared. `&mut [f32]` permits mutation. Borrowing the full vector as a slice lets a processor operate without resizing it. In [iteration.rs](guide/iteration.rs), `struct` groups named fields. The expression with braces supplies each field. A trait specifies behavior. Its method signature ends with a semicolon. `impl Stage for Gain` supplies that behavior for the type. `&mut self` is the exclusive receiver. The dot call borrows the instance for the call. Access fields by name with a dot. The arrow declares the return type. A final expression without a semicolon supplies its value. Here `usize` counts frames, and `self.frames += 1` updates that receiver’s counter by adding one. `as_mut_slice()` lends the entire vector as a writable slice.
 
-Trace the three loops. Shared iteration yields references to samples. Exclusive iteration yields writable references. The final loop takes ownership of the vector and yields values. Predict when the source may be reused and the four printed lines.
+Trace the three loops. Shared iteration yields references to samples. Exclusive iteration yields writable references. The final loop takes ownership of the vector and yields values. Predict when the source may be reused, the final frame counter and the four printed lines.
 
 ```bash
 rustc --edition=2024 pilot/guide/iteration.rs -o "$LAB/iteration"

@@ -8,8 +8,8 @@ fn main() {
         (0., 0.0703125),
         (-0.5, -0.072265625),
     ] {
-        assert_eq!(a.tick(x), y);
+        assert_eq!(Stage::tick(&mut a, x), y);
         assert_eq!(a.state, y);
-        assert_eq!(b.tick(0.), 0.);
+        assert_eq!(Stage::tick(&mut b, 0.), 0.);
     }
 }
