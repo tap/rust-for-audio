@@ -6,6 +6,9 @@ workload enforce a service cap under continuous demand and detect inadequate
 headroom even when the entire period would suffice? Live admission remains
 closed regardless of this result.
 
+The [dedicated-target follow-up](DEVICE.md) defines a proposed capture
+protocol and a separate offline report validator. Hardware evidence is pending.
+
 ## Predeclared profile
 
 - No device. Single-threaded, unpaced, in memory. Only mono binary32 at
