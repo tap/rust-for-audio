@@ -93,7 +93,7 @@ def guides(work):
         ("sample", "0.125\n"),
         ("lend", "[0.0, -0.25]\n"),
         ("buffer", "0.5 0.5 [0.5, -0.25] [0.125]\n[0.125]\n[0.0625]\n"),
-        ("iteration", "0.5\n-0.25\n0.25\n-0.125\n"),
+        ("iteration", "0.5\n-0.25\n0.25\n-0.125\nframes 2\n"),
     ]:
         command([*RUST, ROOT / "guide" / (name + ".rs"), "-o", name], work)
         equal(command([work / name], work).stdout, expected)

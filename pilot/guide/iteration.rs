@@ -30,4 +30,5 @@ fn main() {
     for x in data {
         println!("{x}");
     }
+    println!("frames {}", gain.frames);
 }
