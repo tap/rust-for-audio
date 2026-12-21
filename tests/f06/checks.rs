@@ -85,7 +85,31 @@ fn no_wait_for_retirement_or_reply_then_migrate_history() {
     let s = callback(&mut state, 1024 * 64, &mut block, &mut events, OPEN);
     assert!(s.completed);
     assert_eq!(block[0], 0.25 * 127.0 / 128.0);
-    assert_eq!((block[63], state.scale, state.delay), (0.0625, 0.5, 0.125));
+    // For constant 1/8 input the downward slope is exactly -1/1024 per frame.
+    for (i, &y) in block.iter().enumerate().skip(1) {
+        assert_eq!(y, (127 - i) as f32 / 1024.0, "down frame {i}");
+    }
+    assert_eq!((state.scale, state.delay), (0.5, 0.125));
+}
+
+#[test]
+fn reverse_fade_with_automation_at_midpoint() {
+    let mut state = State {
+        scale: 0.5,
+        delay: 0.125,
+        ..RESET
+    };
+    let mut block = [0.125; FRAMES];
+    let list = [at(31, 0, 0.0), at(32, 1, 0.5)];
+    let mut events = list.as_slice();
+    let s = callback(&mut state, 0, &mut block, &mut events, OPEN);
+    assert!(s.completed && events.is_empty());
+    assert_eq!((s.applied, state.scale, state.gain), (2, 1.0, 0.5));
+    // At frame 31 smoothing halves the master gain. The next target holds it.
+    for (i, &y) in block.iter().enumerate() {
+        let denominator = if i < 31 { 1024.0 } else { 2048.0 };
+        assert_eq!(y, (65 + i) as f32 / denominator, "up frame {i}");
+    }
 }
 
 const AT_LIMIT: Trace = Trace {

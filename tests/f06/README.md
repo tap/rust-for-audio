@@ -43,9 +43,13 @@ Rust 1.88.0 components and GNU binutils, run `bash tests/f06/run.sh`. This
 standalone edition 2024 fixture uses only the standard library, no Cargo
 packages, features or extra lockfile. The script checks formatting and lint,
 links and tests debug and optimized binaries, then launches a fresh optimized
-process. It writes the binaries, callback disassembly and timing report to
-`target/f06/`. A timing rejection returns status 2 from the observer. Keep
-the failed sample. Shared-host scheduling can change results between runs.
+process. Each run prints a fresh directory under `target/f06/` containing
+the binaries, callback disassembly and `SHA256SUMS`. The script saves and
+hashes `observation.txt` before returning the observer status, including 2
+on timing rejection. Verify the manifest with `sha256sum --check` from the
+repository root at the same source revision. Shared-host scheduling can
+change results between runs. Use `bash tests/f06/run.sh --check` for the
+same build and deterministic checks without taking another timing sample.
 
 The tests cover order, half-open boundaries, stale and late credit usage,
 stalls and resumed migration, wrong rate or block size, missing samples and
@@ -67,7 +71,25 @@ underruns, clock behavior on a device and floating-point environment remain
 unverified. Before live use require independent review, F05, instrumentation
 and fresh V11–12 evidence with each actual backend, transition and device.
 
+## Review follow-up
+
+- **AUD-RT06-01**. Check all 64 outputs in both fade directions with exact
+  dyadic predictions. For a constant 1/8 signal the downward ramp drops by
+  1/1024 per frame and reaches 0.09375 at frame 31. In reverse, automation
+  halves the master gain at frame 31 and holds it from frame 32.
+  `bash tests/f06/run.sh --check` passed all six tests in debug and optimized
+  builds, formatting, lint and the assembly check. In a disposable copy,
+  forcing weight 1 after frame 0 failed both direction checks at frame 1.
+- **AUD-RT06-02**. Exercised directory creation and report handling in a
+  disposable copy with the build replaced by stub observers returning 2
+  then 0. Both statuses propagated. Both distinct reports remained intact
+  and both manifests passed `sha256sum --check` after the second run.
+  No new timing observation was taken.
+
 ## First observation — rejected for headroom
+
+Historical source at `5b70a1a2307f6014c0865f8286308a9349c5ba6f`.
+The original run used the paths below before per-run directories.
 
 On the shared Debian 13 host (Linux 6.18.64 x86_64, reported Xeon Platinum
 8573C, cgroup CPU quota 200000/100000), `bash tests/f06/run.sh` returned 2.
