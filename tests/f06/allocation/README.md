@@ -49,7 +49,7 @@ requires an unsafe implementation. Only the test executable wraps
 [System](https://doc.rust-lang.org/1.88.0/std/alloc/struct.System.html).
 It forwards each operation unchanged, including null results and the
 original ownership rules. The wrapper adds only static integer atomics
-to the allocator path. Independent review of that boundary is pending.
+to the allocator path. See the [independent review](../../../docs/audits/experiments/allocation.md) of that boundary.
 Miri was unavailable on the installed stable toolchain.
 
 This detects calls reaching that allocator in these binaries. Optimizers
