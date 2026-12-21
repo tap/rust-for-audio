@@ -25,6 +25,7 @@ jobs:
       - name: Rehearse without hardware
         run: |
           rustup show active-toolchain
+          cargo fetch --locked --target x86_64-unknown-linux-gnu --manifest-path tests/f06/lab/Cargo.toml
           cargo test --locked --offline --manifest-path tests/f06/lab/Cargo.toml
           python3 tests/f06/lab/test_observe.py -v
           python3 tests/f06/test_validate.py -v
@@ -54,11 +55,12 @@ jobs:
       - name: Capture silent pacing on the isolated runner
         env:
           F06_ARM: isolated-silent-output
+          F06_REQUESTED_OS: ${{ inputs.target }}
         shell: python
         run: |
           import os, platform, subprocess, sys
           system = {"Darwin": "macOS", "Windows": "Windows"}.get(platform.system())
-          if not system or system != os.environ["RUNNER_OS"]:
+          if not system or system != os.environ["RUNNER_OS"] or system != os.environ["F06_REQUESTED_OS"]:
               sys.exit("Unexpected runner")
           head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           if head != os.environ["GITHUB_SHA"]:
