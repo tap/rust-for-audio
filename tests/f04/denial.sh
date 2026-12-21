@@ -47,8 +47,13 @@ check_trace() {
     }' "$1"
 }
 check_trace trace
+# Change only the page identity, keeping a well-formed aligned address.
+other=0x10000
+if grep -Fq 'mprotect(0x10000, 4096, PROT_READ|PROT_EXEC)' trace; then
+    other=0x20000
+fi
 for edit in '/PROT_EXEC/d' '/PROT_EXEC/s/EACCES/EPERM/' '/^munmap/d' \
-            '/PROT_EXEC/s/\(0x[0-9a-f]*/(different-page/'; do
+            "/PROT_EXEC/s/0x[0-9a-f]+/$other/"; do
     sed -E "$edit" trace > altered
     if check_trace altered; then
         echo "Accepted altered trace: $edit" >&2
