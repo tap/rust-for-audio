@@ -191,7 +191,7 @@ def check_visible_traces(path):
     # from zero. The traces share their zero crossings, so check frames where
     # both are individually visible. Allow for resampling and antialiasing.
     def marker(x, y, color):
-        patch = pixels[y-12:y+13, x-12:x+13].astype(np.int16)
+        patch = pixels[y-6:y+7, x-6:x+7].astype(np.int16)
         matches = np.all(np.abs(patch - color) <= 16, axis=2)
         return np.count_nonzero(matches) >= 24
 

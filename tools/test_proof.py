@@ -170,10 +170,12 @@ class PublishingTests(unittest.TestCase):
         # Preserve both trace colors and all original page text.
         proof.SITE.mkdir()
         frames = [0, .5, 1, .5, 0, -.5, -1, -.5, 0]
-        proof.plot(frames, [x * .25 for x in frames])
-        article = self.article()
-        article.img["src"] = (proof.SITE / "gain.png").resolve().as_uri()
-        self.bad_pdf(article, "G1: input and half-gain traces")
+        for gain in (.25, .375, .4, .6, .625):
+            with self.subTest(gain=gain):
+                proof.plot(frames, [x * gain for x in frames])
+                article = self.article()
+                article.img["src"] = (proof.SITE / "gain.png").resolve().as_uri()
+                self.bad_pdf(article, "G1: input and half-gain traces")
 
     def test_before_build_and_before_recording(self):
         for suffix in ("so", "txt"):
