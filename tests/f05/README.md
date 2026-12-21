@@ -98,7 +98,7 @@ executables are disposable and their digests can depend on build paths.
 
 ## Review regressions
 
-Author retest pending independent re-review. For each negative control,
+See the [independent recheck](../../docs/audits/f05/REVIEW.md). For each negative control,
 copy both Rust files into a temporary directory, make only the named edit
 and use the debug command above with the temporary source path. Both
 filtered runs exited 101 with one failed assertion as predicted.
