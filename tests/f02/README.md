@@ -2,6 +2,8 @@
 
 This local experiment for II.14–16 tests one actual Catenae chain through C++ and Rust, on one thread. See the [F01 rights matrix](../f01/README.md) and [F02 criteria](../../docs/FEASIBILITY.md#f02--native-bridge). R3, R7, V02, V04, V08, V09 and V13 apply within that scope. No new rights, hosted native build, export, supported SDK or live claim.
 
+The [confined stop and restart follow-up](RESTART.md) uses the same local replay in ordinary and sanitizer modes.
+
 ## Replay
 
 Only authorized investigators with the separate F01 clone and trusted local tools may run this offline. Use Debian 13 x86-64 with the [F01 tool versions](../f01/README.md#run-record-and-v17-inventory), GNU ar from binutils and Rust 1.88.0 (rustup, rustfmt) for x86_64-unknown-linux-gnu. From the repo root in Bash run the following. Keep logs and products private.

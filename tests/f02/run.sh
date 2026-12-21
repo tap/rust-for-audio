@@ -59,10 +59,10 @@ run_checked() {
             echo "Sanitized $1 failed or emitted diagnostics" >&2
             exit 1
         fi
-        grep -Fx "$2" "$1.out"
     else
-        "./$1"
+        "./$1" > "$1.out"
     fi
+    grep -Fx "$2" "$1.out"
 }
 
 cp "$here/bridge.cpp" .
@@ -133,3 +133,16 @@ sha256sum wrong unrelated
 if "$sanitize"; then
     sha256sum bridge.o trap.o libf02.a
 fi
+
+# Restore the unchanged Rust input after the disposable count mutation.
+cp "$here/owner.rs" "$here/restart.rs" .
+restart=("${rust[@]}" --cfg f05_restart -L native=. -l static=f02 "${rust_libraries[@]}")
+"${restart[@]}" -o restarted
+run_checked restarted 'Confined restart passed with 6 initializations, 6 drops and 13 calls'
+"${restart[@]}" --cfg retain_history -o retained
+run_assertion retained
+grep -Fq 'panicked at restart.rs:87:5:' retained.log
+grep -Fxq '  left: [0.25, -0.125, 0.0]' retained.log
+grep -Fxq ' right: [0.0, 0.0, 0.0]' retained.log
+echo 'Retained probe history rejected'
+sha256sum restart.rs restarted retained

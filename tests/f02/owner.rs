@@ -198,4 +198,9 @@ fn main() {
     let [created, destroyed, calls] = counts();
     assert_eq!((created, destroyed), (13, 13));
     println!("F02 passed with {created} initializations, {destroyed} drops and {calls} calls");
+    #[cfg(f05_restart)]
+    restart::run();
 }
+
+#[cfg(f05_restart)]
+mod restart;
