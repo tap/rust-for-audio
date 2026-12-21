@@ -2,7 +2,7 @@
 
 **Native execution remains excluded.** This V14 experiment addresses the
 denial case in [F04](../../docs/FEASIBILITY.md#f04--target-and-package).
-It uses a deliberate kernel fault in a disposable process. A policy for
+It uses an intentional syscall denial in a disposable process. A policy for
 an actual JIT or installed target still needs separate review.
 
 ## Prediction and replay
@@ -41,7 +41,7 @@ three printed digests. The runner removes the build and trace on exit.
    to fail with ENOMEM at that address. The system call trace must match
    the ten expected events from the start marker through completion on
    the same page. Reject four edited traces with a missing execute
-   request, wrong error, missing unmap or changed page identifier.
+   request, wrong error, missing unmap or a distinct, aligned hexadecimal page address.
 
 ## Observation
 
@@ -51,7 +51,13 @@ three printed digests. The runner removes the build and trace on exit.
 coreutils 9.7 and CPython 3.12.14. Local system prerequisites only.
 See Debian package copyright files under `/usr/share/doc` for terms.
 
-All five statuses matched. The original sandbox denied tracing a child.
+All five statuses matched. After review the fourth trace control changed
+from a malformed address to a valid, different address. The traced run
+and syntax and guard checks passed again at
+`1abcf21dd0fa7069c69704a8a3386500665e8ce4`. Digests below are for that
+revision. The probe and its binary were unchanged.
+
+The original sandbox denied tracing a child.
 The untraced probe passed there. The local traced replay outside that
 sandbox passed with the added deny filter. The data page went from
 private read/write to read-only and stayed read-only after EACCES.
@@ -61,7 +67,7 @@ tests including 26 synthetic target denials passed.
 | Input or local build | SHA-256 |
 |---|---|
 | denial.c | `cb8efa1186040f9127bfa4f13b6826ce3fa3c4b6fcbf2a535e5e54f11aee5aaa` |
-| denial.sh | `774716c0b38888f38afbcb5956a314669350dd187066169846213011f527d80a` |
+| denial.sh | `d51c705e8fed8f258c32f628bbbbdb8b656246cf31ed4b5e9391af66f62e8f1f` |
 | executable | `d4846b1ce5cb04833e182a654c7895700a5741ed8265d2aca2a76bf27191fcf3` |
 
 The filter is a fault injector for this fixed syscall and ABI. It supplies
