@@ -1,0 +1,9 @@
+synthetic mono 48000 Hz frames=64 cap=8 period_ns=1333333 limit_ns=666666 calls=20000 required_fades=10000
+device_underruns=unknown allocation_count=unknown free_count=unknown
+empty_timer n=1000 median_ns=23 p99_ns=32 p999_ns=36 max_ns=88 excess=0 overruns=0
+first_ns=1701 inspected=160000 applied=160000 late=0 stale=0 future=0 pending=1 retirement_full=5000 reply_full=5000 latest_peak=0.24927042
+callbacks n=20000 median_ns=250 p99_ns=276 p999_ns=12580 max_ns=2435974 excess=2 overruns=2
+completed_fades n=10000 median_ns=252 p99_ns=294 p999_ns=1701 max_ns=137567 excess=0 overruns=0
+synthetic_screen=Err(Headroom) live=unqualified
+exit=2 wall_ns=18293326 user_us=14821 system_us=3219 voluntary=1 involuntary=0
+usage_usec=18923 nr_periods=0 nr_throttled=0 throttled_usec=0
