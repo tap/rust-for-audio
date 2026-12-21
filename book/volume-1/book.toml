@@ -1,0 +1,17 @@
+[book]
+title = "Rust for the Audio DSP Engineer"
+language = "en"
+src = "src"
+
+[rust]
+edition = "2024"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "light"
+additional-css = ["proof.css"]
+no-section-label = true
+[output.html.search]
+enable = false
+[output.html.playground]
+runnable = false
