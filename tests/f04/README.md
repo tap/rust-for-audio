@@ -4,6 +4,8 @@
 
 This Phase 0 experiment addresses [F04](../../docs/FEASIBILITY.md#f04--target-and-package), [V14 and V17](../../docs/VERIFICATION.md), R5/R7 and IV.17, IV.20–21 and IV.33. It informs pending ADRs 0006, 0008 and 0009. The hypothesis is that an explicit record of target inputs and imports can identify denials at multiple compilation stages, and that an offline package can exclude local-only material even when hidden in an allowed filename.
 
+See the separate [Linux execution denial experiment](DENIAL.md) for a real kernel refusal under an added test policy.
+
 ## Replay
 
 From the repository root in Bash on Linux with procfs and CPython 3.12.14 on PATH, run the following offline. Only the standard library is used. No dependency installation, device, root access, Catenae checkout or LLVM toolchain is needed. The only writable storage required for the test is a private temporary directory. For isolated replay copy just these two Python files into an empty directory and run the same command there without the path prefix.
@@ -32,7 +34,7 @@ On 2026-12-21 UTC, baseline `a5e848755f33fce17c04c23a710ebb4fd911a86e` with the 
 
 Replaying the review findings against `f7be848` showed that generation 6 paired with its own generation 6 definition passed, as did an unknown writable alias. With generation 7 requested, the revised test rejects that coherent stale pair, a stale definition under the correct generation and an incorrect generation with the correct definition. It also requires explicit evidence that no writable alias exists.
 
-No live memory protection change, operating system denial, generated call, materialization, publication or unloading was attempted. An actual review must establish OS and deployment authority, page and alias tracking through cleanup, effective protections and denial before invocation. An observed page size or permission field cannot establish this. The trace checker assumes accurate records. Production needs independently collected evidence from trusted workers and loader instrumentation.
+In the original preflight no live memory protection change, operating system denial, generated call, materialization, publication or unloading was attempted. An actual review must establish OS and deployment authority, page and alias tracking through cleanup, effective protections and denial before invocation. An observed page size or permission field cannot establish this. The trace checker assumes accurate records. Production needs independently collected evidence from trusted workers and loader instrumentation.
 
 ### Static inspection of candidate F03 inputs
 
