@@ -37,6 +37,8 @@ Prerequisites: experienced C++ and DSP, no Rust. Capstone: offline, tested synth
 
 Gate: reader can build, debug, test, explain Rust ownership/borrowing, traits and basic DSP APIs. Audio I/O in I is offline; host concurrency deferred.
 
+See the [I.01–18 instructor plan](FOUNDATIONS.md) for the continuous offline project, failure exercises and handoffs between lessons.
+
 ### First use map
 
 Follow the rows in order. For each listing and exercise, map every new construct to earlier teaching, a local explanation or supplied machinery with a named revisit. Keep deferred internals out of assessed edits. An unmapped use blocks review.
