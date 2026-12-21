@@ -20,9 +20,9 @@ Both sides are built together with the system C calling convention. Private symb
 
 | Entry | Caller and ownership | Result and failure |
 |---|---|---|
-| f02_create | Called on the owning thread. One allocation contains graph and value-initialized, naturally aligned state and workspace. C++ resets them before handing off. | Non-null transfers sole ownership. Null transfers nothing. Fault 1 throws before allocation. Fault 2 throws after initialization and the local unique owner destroys the object. |
+| f02_create | Called on the owning thread. One allocation contains graph and value-initialized, naturally aligned state and workspace. C++ initializes workspace once and resets state before handing off. | Non-null transfers sole ownership. Null transfers nothing. Fault 1 throws before allocation. Fault 2 throws after initialization and the local unique owner destroys the object. |
 | f02_process | Exclusive live owner. One mono 48 kHz input and one disjoint writable output, both initialized, non-null, aligned to four bytes and valid through return. One binary32 value per frame. Equal lengths 1–64, at most 256 bytes per span. No retained views. | Status 0 writes exactly that many frames. Rust zeroes the provided output and rejects wrong sizes, nonfinite samples and magnitudes above one before FFI. A late native exception silences output and returns 2. Never reuse a failed owner. |
-| f02_reset | Exclusive live healthy owner. No outstanding calls. Reset the same state and workspace. | Zero on success. Injected late reset failure gives 2 and quarantines the handle. |
+| f02_reset | Exclusive live healthy owner. No outstanding calls. Reset state while retaining workspace. No scratch clearing guarantee. | Zero on success. Injected late reset failure gives 2 and quarantines the handle. |
 | f02_destroy | Once on the creating thread, including cancellation, error and shutdown. C++ delete matches new. No usable pointer survives. | Zero on success. Fault after destruction reports 2 and increments the cleanup counter. Drop never retries. A throwing destructor is outside the contract. |
 | f02_count | Calling thread only. Read initialized, destroyed, process or cleanup error totals with selectors 0–3. | Test instrumentation returns a scalar. No pointer or borrowed state escapes. |
 
@@ -34,4 +34,4 @@ Host impulse x at zero yields [0, 0, x/2]. Reset after excitation yields silence
 
 2026-12-21 UTC. All commands passed locally. Direct and Rust predictions matched exactly, including fresh history after reset. Observed 13 completed initializations, 13 destructions and 23 processing calls. Both trait failures, the missing link and the relinked wrong gain were detected. Private run SHA-256 for the direct executable was `edd8676759300a6a7badfc51657b506089d56647e012ad6f2df82ef0b85c38ce` and for the Rust caller `4ba16944ec82947fcc807d2d243af72e0a26e3126f1802553910618885fb2d0b`.
 
-F05 is required before any threaded use. No migration, callback, real-time, sanitizer, Miri, distribution or portability qualification. Independent contract review and owner adjudication are separate from replay.
+F05 is required before any threaded use. No migration, callback, real-time, sanitizer, Miri, distribution or portability qualification. See the independent [native review](bridge-native.md) and [Rust review](bridge-rust.md) for the two inspected revisions. They cover the code through `f5ef0dc`. This record clarifies the workspace reset boundary identified by the native reviewer. Owner adjudication remains open.
