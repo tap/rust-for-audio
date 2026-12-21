@@ -1,21 +1,18 @@
 # Architecture — RFC proposal
 
-Requirements R3–R5 define trajectory, not settled implementation detail. See FEASIBILITY and ADRs; do not treat conceptual signatures as actual Catenae APIs.
+R3–R5 guide this design. These are proposed contracts for [pending decisions](decisions/README.md), subject to [feasibility gates](FEASIBILITY.md) and [verification](VERIFICATION.md). No upstream interface, platform support or timing result is assumed.
 
-## Evolution
+## Model and identity
 
-I: offline sample processors, oscillators, WAV, type contracts and tests.
-II: Rust stage contracts and static chains, dynamic/reference execution, real-time host, actual Catenae C++ boundary.
-III: editor, canonical recursive semantic model, validation, execution plan and control/telemetry.
-IV: add optimized in-memory native compilation as a backend, rather than rewriting the UI or reference engine.
+I supplies offline DSP. II adds typed Rust stages, a reference engine, an audio host and a separate bridge to actual Catenae C++. III owns a headless semantic layer for the registry, parser, schema migration, validation, diagnostics and reference planning. Tauri adapts that layer. Neither the headless tests nor the reference editor requires the IV compiler, LLVM libraries or a Catenae installation. IV consumes the same layer for native compilation. Optional direct lowering to LLVM intermediate representation (IR) or MLIR earns no Catenae execution credit.
 
-## Source of truth
+The canonical abstract syntax tree (AST) records schema and registry versions, unique node IDs, typed parameters and ordered child slots. Exclude layout coordinates, zoom, focus and selection from semantic revisions. Session round trips preserve all semantic fields including IDs, even for identical siblings. Validate migrations transactionally against the destination schema. Reject unknown versions, duplicate IDs and dangling references.
 
-A structural AST preserves composition, stable node identity, parameters and schema version. Separate presentation (positions, selection, zoom) from semantics. Maintain round-trip tests for text and persisted AST; lowered IR is not necessarily reversible. Derive railroad diagrams from an authoritative grammar once pinned. The user's earlier conceptual grammar (hypothesis pending source audit):
+Conceptual project grammar fragment, pending F01 and ADR 0004. Tokens for primitives and options come from the versioned registry.
 
 ```text
 stage ::= primitive
-        | stage "|" stage
+        | "(" stage "|" stage ")"
         | "with_block<" N ">(" stage ")"
         | "steady<" stage ">"
         | "parallel<" stage "," stage [ "," align ] ">"
@@ -23,42 +20,104 @@ stage ::= primitive
         | "planar_section<" primitive { "," primitive } ">"
 ```
 
-A chain is a stage and proceeds left-to-right. Steady and parallel are stages too. Planar denotes non-interleaved layout; interleaved is default in the conceptual model. Audit actual Catenae source/docs for exact constraints, channel routing, alignment, rate and state semantics. Parallel must not be silently interpreted as dry/wet fan-out/mix; no unsupported cycles or implicit conversions. Flatten associativity only if behavior, state and numerical contract permit.
+Serial processing proceeds left to right. Require grouping for every pair. Round-trip both `((a|b)|c)` and `(a|(b|c))` by ordered structure, kinds, options and losslessly encoded typed values under the same version. Reject bare chains and unrepresentable values. Text import creates fresh IDs and resets history. Session reload preserves IDs but starts a fresh stream with reset state. Generate diagrams from the versioned project grammar. Verify grouped C++ export separately. Never infer reversibility from lowered IR.
 
-Port descriptors include sample type, channels, layout, frames/block policy, rate ratio and latency. Configuration, mutable state and workspace are distinct. Type-check compositions; reject incompatible ports or require explicit adapters; distinguish structural parameters (recompile) from runtime modulated values (no recompile). Stable IDs only preserve state when type, layout, parameters, rate and state schema are compatible.
+Apply moves atomically to parent slots. Preserve IDs on move and undo, mint new IDs on duplication. Reject cycles, shared children, wrong arity and incompatible ports. Keep incomplete gestures and invalid drafts outside accepted plans. Require explicit adapters. Each Catenae-enabled form and combination needs a pinned F01 source mapping and distinguishing native fixture. Record branch routing and alignment, block behavior, layout, rate and state. Never infer mixing from parallel composition. Label unsupported forms model-only or reject them, including at export and JIT entry.
 
-## Runtime boundaries
+## Authority and limits
+
+Treat files, navigation and interprocess communication (IPC) as untrusted. Proposed ADR 0005 policy from the first command, subject to pinned Tauri and packaged permission checks. The Rust host verifies the actual caller and resource scope on each operation. Deny by default, disable remote navigation and unnecessary plugins. Payload fields cannot grant authority.
+
+| Caller | Commands allowed | Resource and condition |
+|---|---|---|
+| Bundled editor at approved local origin | Edit, inspect, control, request preparation | Current host session and matching revision or live target |
+| Same editor | Open, save, export | Host-selected file handle scoped to operation and session, no caller-supplied paths |
+| Same editor | Transport, record | Selected authorized device and explicit recording consent with separate destination grant |
+| Other windows, frames, origins or expired grants | None | No file or device access, jobs or mutations |
+
+Before decoding, bound message/file bytes and request rate. Enforce depth, token, field and collection limits during parsing. Bound migration expansion at each step. Reject nonfinite or out-of-range parameters. During validation use checked arithmetic for aggregate nodes, channel products, nested rates, block expansion, operations, generated bytes, state, scratch and alignment padding. Reserve count and byte budgets for outstanding jobs, compiler memory, transitions and retained generations before dispatch. Bound concurrency and supersede queued edits. Reject overflow, unsupported combinations and excess work before compilation or replacement. If compiler resource use cannot be bounded for an input class, restrict it to bounded reference execution or reject it. Set target limits before F03/F07 boundary tests.
+
+## Controls and telemetry
 
 ```mermaid
 flowchart TD
-  UI[Tauri frontend] -->|validated commands| APP[Rust application / AST]
-  APP --> VALID[Validator and scheduling]
-  VALID --> REF[Reference preparation]
-  VALID --> COMP[Compiler worker]
-  REF --> PUB[Prepared kernel publication]
+  UI[Tauri editor] --> HOST[Host authorization and bounded decoding]
+  HOST --> MODEL[Draft and semantic validation]
+  MODEL --> REF[Reference preparation]
+  MODEL --> COMP[Compiler worker]
+  REF --> PUB[Admission and revision check]
   COMP --> PUB
-  PUB --> RT[Audio callback]
-  RT -->|bounded telemetry| TELE[Control-side snapshots]
-  TELE --> UI
+  PUB --> RT[Audio boundary and callback]
+  HOST --> EVENTS[Validated live controls]
+  EVENTS --> RT
+  RT -->|bounded snapshots and confirmations| VIEW[Control side]
+  VIEW --> UI
   RT -->|retirement acknowledgement| RET[Worker reclamation]
 ```
 
-Tauri commands never call the real-time processing function directly. Audio owns its active processing state and bounded scratch. No IPC, logging, locks, allocation/free, filesystem, device negotiation, JIT compilation, lazy materialization or destructor cascades in callback. Bounded command/telemetry queues with explicit overflow/coalescing policies; parameter smoothing and sample-offset event rules. CPAL is a proposed host. Device format negotiation, callbacks of unexpected block lengths and underruns must have explicit contracts. Renderer uses decimated snapshots; FFT and UI drawing run off callback.
+Host tracks draft revision, latest accepted plan, desired job and confirmed audible generation separately. Semantic edits including undo/redo receive fresh revisions. Each installation gets a unique generation even on cache hits. Invalidate pending work on supersession and restart. Reject counter exhaustion before reuse. Draft sliders affect the draft only. Structural changes require preparation.
 
-## Backends
+Explicit live requests carry stream epoch, audible generation, node ID, parameter ID, host frame and sequence. Validate schema, units, range and smoothing rule off-thread and resolve to a bounded slot tied to that identity. Recheck epoch, generation and binding at consumption before writing. Drop and count stale events even if slot numbers match. Scope coalescing to an identical target and scheduled instant for replaceable values only. Match replies to request and generation, ignore reordered older replies and expose audible changes only on audio confirmation. During a fade report both generations and freeze new live controls until completion.
 
-1. Reference interpreter: simple deterministic implementation and oracle, not performance claim.
-2. Native Rust typed Stage/Chain: education and static execution; can model port contracts via associated types/const generics.
-3. Actual Catenae: compiled C++ behind narrow versioned C ABI, opaque handle, explicit reset/process/destroy, fixed declared buffer contract, no exception crossing. Rust wrapper ties ownership and borrowing to lifetime. No unsafe Send/Sync without proof.
-4. JIT A: canonical AST → whitelisted deterministic C++ generation → Clang frontend with virtual/in-memory source → LLVM module → optimization → ORC materialization and symbol lookup → typed native function pointer and prepared state. No temporary shared library on the JIT execution path; document any dependency reads/caching. Resolve symbols explicitly; generated source is not arbitrary user C++. Pin compatible LLVM/Clang and target ABI. If unavailable, fail visibly or run reference backend.
-5. JIT B (optional): domain IR with explicit state, scheduling, scratch lifetimes, rate conversion and latency; lower to LLVM IR, reuse verified primitives where license and ABI allow. Compare with actual Catenae before calling equivalent. MLIR optional, not prerequisite.
+Use bounded decimated snapshots. Run Fourier analysis and drawing off the callback. Permit one outstanding pull per authorized view with a capped payload and one latest snapshot, dropping excess telemetry. Include stream epoch, rate, sequence and acquisition frame/time. Mark stale data, cancel subscriptions and clear plots on restart, resubscribe and reject late previous-stream data. Keep device faults and transport status independently latched. Provide a keyboard-accessible tree with branch paths, named ports, units, textual errors at both endpoints and numerical plot summaries. Recover focus at the nearest surviving ancestor after undo.
 
-## Kernel ABI and live changes
+## Frame clocks and live admission
 
-Propose ABI descriptor with version, process/reset functions, buffer length/layout/rate, state/workspace sizes and alignments, numerical mode, stable node mapping and immutable code-owner token. Validate all before publication. Allocate/init outside RT; materialize all required symbols and exercise kernel offline. Publish with bounded handoff at a block boundary and revision check; stale compiler jobs cannot replace newer graphs. Audio acknowledges retirement; worker drops state and unloads code only after last execution and pending transitions complete. Plan for backpressure and shutdown. No atomic pointer swap alone as proof of reclamation.
+A frame spans all channels at one instant. Use absolute input host frames per stream epoch. For each port declare sample type, channel map, interleaved or planar layout and stride, valid frame counts and local rate as a rational multiple of host rate. Map host frame `h` to local position `h × p/q + phase` with exact checked arithmetic. Declare event phase and effective frame at each adapter. Convert local delay by `q/p`, include converter and buffering delays and align branches in host frames. Reject unsupported fractional event times or compensation. Check clock overflow before scheduling. Three frames at double rate add 1.5 host frames before filtering delays.
 
-Compatible state migration may require a bounded copy at a known boundary; never read live mutable state concurrently. Otherwise reset deliberately or crossfade prepared kernels with aligned latencies and measured headroom; if double processing is too costly, use explicit stop/restart or bounded transition. Compilation failure leaves old graph active and reports diagnostics. Distinguish edited and audible revisions. Strict floating-point mode defaults; optimization only with documented conditions and differential tests.
+Declare startup, remainder, phase, output count, latency, reset, tail and finite drain policy per stage. Preserve observable call boundaries for block-dependent stages. Reject incompatible splits or schedules. Compare arbitrary permitted partitions only where invariance is guaranteed.
 
-## Threat model / constraints
+For each backend, graph, host/device profile and transition, require F06/V12 evidence against a predeclared budget with headroom at the shortest admitted period. Include the following costs together.
 
-Public project and local trusted graph author are baseline; treat file data and IPC as untrusted inputs. Limit graph size/depth, parameter ranges, compile work, symbols and resource budgets. No arbitrary code imports, shell escapes or network from generated code. JIT is native execution, not a sandbox; restrict executable-memory policy (W^X where supported), platform entitlements and library search paths. Unsafe, FFI and JIT require safety audit. Packaging and platform support remain hypotheses; do not promise mobile or hardened platform compatibility.
+- Cap events inspected per callback including rejects, even under continuous refill. Order by frame then sequence. Apply before the addressed frame in the half-open block interval. Count all work against a fixed service budget and leave excess queued for a later call. Defer future events, drop and report late ones. Reject non-coalescible overflow explicitly and latch a safe stop for lost critical events. Bound sub-blocks including adapter calls and splits. Reject schedules beyond capacity.
+- Budget processing, smoothing, snapshots, acknowledgements, migration bytes and simultaneous kernels with alignment buffers. Limit one install attempt per boundary. Defer if retirement or reply capacity is unavailable. Never wait for a consumer.
+- Negotiate device format, complete frames and a hard buffer bound off-thread. Exclude hosts without a safe bounded error path. On unexpected shape within that bound silence the supplied output and latch a stop request. Count underruns where observable and report discontinuities. Restart in a new epoch after renegotiation.
+
+The callback exclusively owns live mutable state and scratch. No allocation, deallocation, locks, unbounded retries, IPC, logging, I/O, compilation, lazy initialization or destruction. CPAL remains a host candidate.
+
+## Failure and fallback
+
+Report requested revision/backend, job, failure stage, actual audible revision/backend or stopped status and offline reference availability for supported graphs. Apply the same policy at M5 and M6.
+
+| Event | Audible outcome |
+|---|---|
+| B invalid, unavailable, over budget or fails compilation, linking or preparation while A runs | Keep A and its uninterrupted state. Report B separately. |
+| Same failure without A | Stay stopped. Offer offline reference rendering. |
+| B succeeds or fails after C supersedes it | Retire B off-thread. Attribute history to B without changing C or current status. |
+| Explicit reference or other backend selection | Prepare as a new request. Install only after its own live admission and transition checks. Otherwise keep A or stay stopped. |
+| Forced JIT A verification | Disable fallback. Any missing or substituted entry fails the run even on matching samples. |
+
+## Foreign ownership
+
+Before enabling a foreign interface, independently review a per-entry contract against the pinned implementation (ADR 0003). Validate version, descriptor size and field offsets, calling convention, sample format, layout, rates, frame counts, checked byte extents, initialization, alignment, nullability and non-overlap before unsafe access. Borrow input read-only and output exclusively for the call only. Check state and workspace extents and alignments separately. Use initialized disjoint buffers. No retained caller pointers. Keep necessary retained storage inside the owner.
+
+| Operation | Proposed ownership and error rule |
+|---|---|
+| Create and prepare | Worker owns opaque handle, configuration, state and aligned workspace. Track initialized parts and unwind construction failures locally in reverse order. Share only proven immutable configuration. |
+| Reset and process | Exclusive access. Reset off-thread. Preserve retained workspace across calls. Return status on failure, silence valid output on processing error, quarantine failed state and request controlled stop. |
+| Destroy | Exactly once on an allowed worker after last use, including cancellation and shutdown. Use matching allocator and keep code and dependencies alive throughout. |
+
+No panic or exception crosses the application binary interface (ABI). Translate recoverable failures on the originating side. Require a reviewed panic-free, nonthrowing callback path. Keep owners thread-confined by default. Prove transfer (`Send`) separately from shared access (`Sync`), including inferred traits, retained storage and destructor affinity. Require F02 plus F05 independent review and actual-handle preparation, transfer, retirement, cancellation and shutdown traces before any threaded foreign path. Otherwise use confined offline execution.
+
+## Native preparation and reuse
+
+JIT A generates deterministic C++ from validated typed nodes instantiating the pinned Catenae subset. Embed Clang with virtual source, verify LLVM IR before and after optimization, then materialize through LLVM ORC in process. No external compiler, generated shared library, raw user code, shell or network. Native execution provides no sandbox.
+
+1. Before first execution including offline harnesses, pin trusted compiler and library paths, resource directory, headers, macros, SDK, runtime, effective flags and dependency reads. Verify target triple, data layout, CPU features, ABI and numerical policy. Require approved writable-to-executable transitions without simultaneous write and execute permissions. Denial disables that path.
+2. Isolate definitions and lookup per generation. Audit all emitted references against owned definitions and explicit versioned host/runtime imports. Reject ambient lookup, unknown helpers, lazy stubs and guarded first-use paths. Complete relocations, binding, materialization and required initialization on workers. Verify entry ownership and retain every dependency through cleanup. Roll back partial work on failure.
+3. Record job and revision, canonical inputs, generated source digest, tool invocation, verified module digest, ORC definition, actual entry invocation and output in forced offline tests against a separate native control. Repeat on installed targets.
+4. If enabled, reuse only trusted in-process relocatable objects. Key by canonical structure and specialization values, generator and transitive content digests, compiler build and flags, target layout/features, numerical policy, ABI and state schema. Exclude live addresses, state and modulation values. Rebind current controls and node identities, repeat all readiness checks including job freshness on hits. Disable persistent executable caching pending integrity and provenance review.
+
+## Publication and retirement
+
+Probe disposable instances. Prepare fresh state for publication including adapter queues, delay history, resampler phase and automation. Document deliberate pre-roll separately. At a block boundary acquire a fully initialized candidate through bounded ownership transfer from a single control producer. Check current request and stream again at the installation decision. Reserve acknowledgement and retirement slots first. Publish completion with release/acquire synchronization in both directions and model ordering under F05/V10.
+
+Migrate only under exclusive boundary access with matching node identity, type, configuration, rate, layout, schema and history semantics. Require proven self-contained transferable state or reviewed bounded nonthrowing export/import into independent storage. Never byte-copy opaque or pointer-bearing state. Leave A intact on failed import. Otherwise choose explicit reset, admitted fade or controlled restart. For fades prefill alignment delays, match host latency and channels, bound duration, gain envelope and peak level, budget both paths and reserve both owners through completion. Reject unsafe transitions before switching. Acknowledge retirement only after the last audio access to the outgoing generation. Never reclaim on the strength of a pointer swap alone.
+
+Stop new jobs on shutdown. Quiesce the stream and prove callbacks cannot re-enter even if no further callback arrives. Join outstanding work and drain pending ownership transfers. For every retired, cancelled, stale or partially built generation, wait off-thread for all calls, transitions and borrows to end. Destroy initialized state and workspace, run finalizers, release bindings and unload code last. If safe removal is unproven, cap retained counts and bytes, reject further installs at capacity and require controlled teardown or process restart. Withhold unload claims.
+
+## Arithmetic modes
+
+Proposed ADR 0008 defaults to strict binary32 sample arithmetic, round-to-nearest ties-to-even per operation, signed zero and gradual underflow. Preserve stage order and rounding points. No reassociation, contraction or fast-math. An optional fused mode permits single rounding only at named multiply-add sites, all other rules unchanged. Permit loop fusion only with unchanged dependencies, schedule and mode semantics. Reject unsupported environments. Record actual compiler settings, emitted operations and worker/callback floating-point environments.
+
+For binary32 inputs `1 + 2⁻¹³` and `1 − 2⁻¹³`, multiply then subtract one predicts positive zero in strict mode and `−2⁻²⁶` at a designated fused site. Both modes predict `2⁻¹²⁷` for half the smallest normal positive value. Check these exactly apart from algorithm-specific absolute, relative or domain tolerances. Declare finite stream level bounds per profile. Replace nonfinite or out-of-domain input samples with zero before state updates and count them. Require finite state and output within declared limits, mute and quarantine detected faults and reset off-thread before restart. Test classification, feedback continuation and recovery against independently derived traces.
