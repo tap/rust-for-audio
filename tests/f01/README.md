@@ -42,17 +42,17 @@ Source references below are relative to [include/catenae at the pin](https://git
 
 ## Semantic matrix and independent predictions
 
-Each row names the test in [native.cpp](native.cpp). Derive the expected traces from the stimuli and formulas here, independently of Catenae's routing, internal buffers and output counts. Absolute tolerance is zero for dyadic arithmetic and channel tags, 2 × 10⁻⁷ for FFT and rate conversion, 5 × 10⁻⁷ for recursive decay. Counts and placement are exact. The compared value is a linear sample. These are small deterministic fixtures with no randomized coverage.
+Each row names the test in [native.cpp](native.cpp). Derive the expected traces from the stimuli and formulas here, independently of Catenae's routing, internal buffers and output counts. Absolute tolerance is zero for dyadic arithmetic and channel tags including the dry mixed-rate channel, 2 × 10⁻⁷ for FFT and the resampled wet channel, 5 × 10⁻⁷ for recursive decay. Counts and placement are exact. The compared value is a linear sample. These are small deterministic fixtures with no randomized coverage.
 
 | Form and fixture | Pinned source lines | Prediction checked on the local target |
 |---|---|---|
 | Gain, fixed delay and both serial groupings · `serial` | gain.h 113–192, 210–239. delay.h 35–97. chain.h 2255–2279 | Each grouping compiles to the same flattened type. The first mono gain starts at ½, jumps to 1 before host frame 3 and retargets to ½ over two frames before frame 4. The applied levels at 3,4,5 are 1,¾,½. A silent two-frame ring precedes a constant ½ gain. Seven samples of +½ yield [0,0,⅛,⅛,⅛,¼,3⁄16,⅛,⅛] including two drained samples for calls [3,1,3] and [1,2,1,1,2]. Without edits a 12 kHz sine at ½ peak has ⅛ peak and π phase shift. |
-| Chunk limit · `chunks` | chain.h 1148–1151, 1449–1464, 2170–2176, 2304–2322. one_to_one.h 44–94 | A test-only stage multiplies a unit step by the current run length. With `with_chunk<4>`, [7] gives [4,4,4,4,3,3,3]. Calls [2,5] give [2,2,4,4,4,4,1]. No padding, tail or carry. Replaying the first prediction for the second schedule must fail. There is no `with_block` API in the pinned headers. |
+| Chunk limit · `chunks` | chain.h 1148–1151, 1449–1464, 2170–2176, 2304–2322. one_to_one.h 44–94 | An identity stage copies seven signed tags [+1,−2,+3,−4,+5,−6,+7] / 8. Its separate bounded log records run lengths after the reset probe. With `with_chunk<4>`, [7] yields [4,3] and [2,5] yields [2,4,1]. Both must preserve the input bits exactly like the default chain. Reject a substituted schedule or a replay of early samples in either final piece. No padding, tail or carry. No `with_block` API was found. |
 | Segmented FFT finite impulse response · `bursts` | fir_design.h 452–458. fft_fir_design.h 119–149, 180–193. fft_fir.h 93–135, 148–213 | Convolve [½,0,−¼,0,0,¾,0,0,¼] directly with [¼,½,¼]. Linear-phase latency is one frame, separate from waiting for the fourth frame of a hop. Calls [3,1,2,3] emit [0,4,0,4]. Seven zeros complete eight more outputs. The caller keeps the design spectrum alive through all uses, checks design success, and supplies separate preparation scratch. State holds the partial and previous hops. |
 | Frame synchronization · `bursts` | steady.h 58–108, 134–149, 169–191, 242–261 | Wrap that 1:1 bursting stage. The queue starts with three zeros, adding three frames for four total latency. Scratch holds a burst. Every call emits its input count. Both the split and whole run yield three zeros then the same convolution including ten drained frames. Resetting after frame 2 discards the remainder and must fail the comparison. |
 | Parallel channel groups · `routing` | fwd.h 120–128. parallel.h 66–105, 126–152, 192–233, 250–271 | Left gain ½ and right delay 2 keep distinct channels. Default type alignment adds two frames of delay after the gain. Stereo input tags L(0,+½), R(1,−¼), L(4,+⅛), R(5,+¾) produce only L(2,+¼), R(3,−¼), L(6,+1⁄16), R(7,+¾) including two drained frames. Calls [1,3,2]. Swapping channels must fail. A silent input after reset must remain silent through drain. Separate branch state, delay line and gather/scatter scratch. |
 | Planar section · `routing` | planar_section.h 49–100, 120–158, 180–209 | The same interleaved input runs through a common mono gain ½ then delay 2 on each channel. Expect the same left tags as above, with R(3,−⅛) and R(7,+⅜). One state per channel and sequential workspace reuse preserve isolation. Ports remain interleaved. |
-| Rate conversion and aligned parallel · `mixed_rate` | oversample.h 43–119, 165–180. resample.h 235–281, 403–480, 527–539. nyquist_tables.h 282–296. Repository-root tools/tablegen/nyquist_tables.cpp 79–146 | Calls [1,2,2] at host rate. Left unity gain, right 2× oversampling around a three-local-frame delay. The pair's latency is 21 host frames. The dry +½ impulse at 0 emerges at 21. The wet −¼ impulse at 1 has symmetry center 22. Check every sample including 41 drained frames and reject a one-frame shift of the wet channel. |
+| Rate conversion and aligned parallel · `mixed_rate` | oversample.h 43–119, 165–180. resample.h 235–281, 403–480, 527–539. nyquist_tables.h 282–296. Repository-root tools/tablegen/nyquist_tables.cpp 79–146 | Calls [1,2,2] at host rate. Left unity gain, right 2× oversampling around a three-local-frame delay. The pair's latency is 21 host frames. The dry +½ impulse at 0 emerges at 21. The wet −¼ impulse at 1 has symmetry center 22. Check every sample including 41 drained frames and reject both a one-step binary32 reduction of the dry tag and a one-frame shift of the wet channel. |
 | Feedback · `feedback` | dc_blocker.h 67–109, 126–144 | Mono DC blocker from zero, calls [1,3]. Set p = 0.999. For input +¼ over four frames expect 0.249875 pⁿ until frame 4, then 0.249875 (p⁴ − 1) pⁿ⁻⁴. Compare 13,809 flush samples in bounded pieces, requiring final magnitude below 10⁻⁶. Input and output history persist. Latency is frequency dependent, so no automatic alignment is claimed. |
 | Offset, gain and arithmetic · `arithmetic` | offset.h 65–108. gain.h 142–192, 230–239. one_to_one.h 71–94 | No tail or delay. Signed zero, operation rounding and underflow predictions below. |
 
@@ -66,9 +66,15 @@ The predictor calculates the 39-point half-band response H in double precision w
 
 Require binary32 nearest-even and gradual underflow on this thread, checking the rounding mode and x86 MXCSR rounding, flush-to-zero and denormals-are-zero bits. Separate multiply and subtract in (1 + 2⁻¹³)(1 − 2⁻¹³) − 1 must give +0, including through native gain and offset. Explicit fused multiply-add predicts −2⁻²⁶. Inspect the separate witness function for a scalar multiply followed by subtraction. Halving 2⁻¹²⁶ gives the subnormal 2⁻¹²⁷ and halving −0 preserves its sign. An original caller policy replaces NaN, both infinities and +1.5 with zero, counts four replacements, and preserves the following +½ through a two-frame delay. This exercises caller-side recovery only.
 
+## Revision after [review #7](https://github.com/tap/rust-for-audio/pull/7)
+
+The earlier probe encoded run length in the samples and exceeded the stated range. Its schedule observation stands, but that encoding violates the split invariance required by CAT-STAGE-012 and CAT-CHAIN-003/010 at the pin. The revised probe separates observations from audio. A stack-owned trace outlives every copy of its stage. Only the single-threaded test writes it. The trace is cleared before the first measured call.
+
+The runner copies only the caller translation unit into private storage. It clears compiler include environment overrides and checks GCC's caller dependency list against the verified header directory. To replay the shadow-header control from the project root, copy the runner and caller to an empty temporary folder and place a file containing an unconditional preprocessor error at `catenae/dc_blocker.h` beside those copies. Run the copied script with the same authorized absolute clone path. The planted file must never be selected. Both the normal and shadow-header replays passed and matched all eleven file digests. The original archive and compiler trust assumptions still apply.
+
 ## Run record and V17 inventory
 
-2026-12-21 UTC, project baseline `097237fa424439cdd6100c3b4d3fab575d0de27d` plus the content-identified fixtures below. The replay commands above ran from the project root on Debian 13 x86-64, Linux 6.18.64, GCC target `x86_64-linux-gnu`. No audio device was used. All rows passed locally. The isolated witness contained `mulss` followed by `subss`. The controls rejected the wrong schedule, lost history, swapped channels, mistimed wet path, invalid shapes and fractional compensation.
+2026-12-21 UTC, project baseline `393fde476d261b9666bfc52bf60f256cb1e9d413` plus the content-identified fixtures below. The replay commands above ran from the project root on Debian 13 x86-64, Linux 6.18.64, GCC target `x86_64-linux-gnu`. No audio device was used. All rows passed locally. The isolated witness contained `mulss` followed by `subss`. The controls rejected the wrong schedule, lost history, swapped channels, mistimed wet path, invalid shapes and fractional compensation.
 
 During development, two link attempts ran before the core object was ready and failed. Building the core first, as in the replay, resolved it. Additional local controls from the same root were `bash tests/f01/run.sh .` (wrong HEAD, exit 1) and `CI=true bash tests/f01/run.sh ../catenae-f01` (guard, exit 2). Running a temporary copy of the script with the leading digit of the expected archive digest changed from f to a stopped at checksum verification (exit 1). These are local rejection checks only.
 
@@ -78,8 +84,8 @@ During development, two link attempts ran before the core object was ready and f
 
 | Input or temporary output | SHA-256 |
 |---|---|
-| run.sh | `eae0ebebe1c50ca9c4a113364e9bb07bbe846fbc4398899b41502349c9a20eee` |
-| native.cpp | `f5763f62b802785ea130521a013d9c6eae56e75099968c69f123cb7c9cccea40` |
+| run.sh | `2dbdff29d523734209f1fc8193dd6e0c0764d59c2f515140f7bcffc4798e0cbd` |
+| native.cpp | `a8567e4b36f9002e8d176e2155b633cf01f3e2831046b62717a68f7e030738f8` |
 | input.tar | `f66a0b83bede647c74a1586db01ac69e29826c86eb4d750eac4ec978ba56092a` |
 | build/catenae.cpp | `02d9ffe52a8e30869c59336e6cdd8bd19dd418f28285a77f59d1bf4ebb66db06` |
 | build/include/catenae/config.h | `71b3946e06fc115682a9ee0ca0a209aff88e102b2d0baf8d2f066864d3984912` |
@@ -89,7 +95,7 @@ During development, two link attempts ran before the core object was ready and f
 | libgcc_s.so.1 | `30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af` |
 | libc.so.6 | `9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92` |
 | ld-linux-x86-64.so.2 | `c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307` |
-| native (local executable) | `20be639d978b41d1d1d3d1eedbe39136986ace8d17966cbe5411d1146b12c9e9` |
+| native (local executable) | `bb47fd7d2904298cac2dbd566729abe0e338f86d772fea54752404a0f51dc514` |
 
 ## Remaining gates
 

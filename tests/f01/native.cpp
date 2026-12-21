@@ -4,6 +4,7 @@
 #include <cfenv>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <limits>
 #include <type_traits>
@@ -150,7 +151,13 @@ void routing() {
                     {0,0, 0,0, .25f,0, 0,-.125f, 0,0, 0,0, .0625f,0, 0,.375f}), "planar");
 }
 
-// Original instrumentation. A unit step reveals the length of each run.
+// Test-only trace. Never encode the scheduler's decisions in the audio.
+struct Pieces {
+    std::array<std::size_t, 7> sizes{};
+    std::size_t count = 0;
+    Counts observed() const { return Counts(sizes.begin(), sizes.begin() + count); }
+};
+
 struct Piece : c::one_to_one_immediate {
     using input_port = c::port<float, 1>;
     using output_port = input_port;
@@ -158,20 +165,39 @@ struct Piece : c::one_to_one_immediate {
     struct state {};
     static constexpr bool rests_at_zero = true;
     static constexpr bool is_in_place = false;
+    Pieces* log = nullptr;
     std::size_t run(state&, workspace&, c::span<const float> in, c::span<float> out) const noexcept {
-        for (std::size_t i = 0; i < in.size(); ++i) out[i] = in[i] * static_cast<float>(in.size());
+        if (log && in.size()) {
+            require(log->count < log->sizes.size(), "piece trace capacity");
+            log->sizes[log->count++] = in.size();
+        }
+        for (std::size_t i = 0; i < in.size(); ++i) out[i] = in[i];
         return in.size();
     }
 };
 template<> struct catenae::is_stage<Piece> : std::true_type {};
 
 void chunks() {
-    auto graph = c::with_chunk<4>(Piece{});
-    const Samples a{4,4,4,4, 3,3,3}, b{2,2, 4,4,4,4, 1};
-    auto y = render(graph, Samples(7, 1.f), {7}, {7}, 0, 0);
-    require(matches(y, a), "short final piece");
-    require(matches(render(graph, Samples(7, 1.f), {2,5}, {2,5}, 0, 0), b), "split pieces");
-    require(!matches(y, b), "illegal reblocking accepted");
+    const Samples tags{.125f, -.25f, .375f, -.5f, .625f, -.75f, .875f};
+    const auto reference = render(c::chain{Piece{}}, tags, {7}, {7}, 0, 0);
+    auto identical = [&](const Samples& y) {
+        return y.size() == tags.size() &&
+               std::memcmp(y.data(), tags.data(), tags.size() * sizeof(float)) == 0;
+    };
+    require(identical(reference), "default chunk audio");
+    auto trial = [&](const Counts& calls, const Counts& expected, const Counts& wrong) {
+        Pieces log;
+        Piece probe;
+        probe.log = &log;
+        auto begin = [&](auto&, std::size_t at) { if (!at) log.count = 0; };
+        auto y = render(c::with_chunk<4>(probe), tags, calls, calls, 0, 0, begin);
+        require(identical(y), "split changed samples");
+        require(log.observed() == expected && log.observed() != wrong, "piece schedule");
+        std::copy_n(tags.begin(), expected.back(), y.end() - expected.back());
+        require(!identical(y), "replayed final piece accepted");
+    };
+    trial({7}, {4,3}, {2,4,1});
+    trial({2,5}, {2,4,1}, {4,3});
 }
 
 void bursts() {
@@ -236,9 +262,20 @@ void mixed_rate() {
     require(!valid(2, in.size(), {1,2,2}, 128, 1, Wet::bare_latency.up),
             "fractional alignment accepted");
     auto y = render(c::chain{pair}, in, {1,2,2}, {1,2,2}, 41, 41);
-    require(matches(y, expected, 2e-7f), "mixed rate");
+    auto aligned = [&] {
+        if (y.size() != expected.size()) return false;
+        for (std::size_t i = 0; i < y.size(); i += 2) {
+            if (y[i] != expected[i] || !(std::abs(y[i+1] - expected[i+1]) <= 2e-7f))
+                return false;
+        }
+        return true;
+    };
+    require(aligned(), "mixed rate");
+    y[42] = std::nextafter(.5f, 0.f);
+    require(!aligned(), "dry amplitude drift accepted");
+    y[42] = .5f;
     for (std::size_t i = y.size() - 1; i >= 3; i -= 2) y[i] = y[i - 2];
-    require(!matches(y, expected, 2e-7f), "misalignment accepted");
+    require(!aligned(), "misalignment accepted");
 }
 
 void feedback() {
