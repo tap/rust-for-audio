@@ -88,7 +88,7 @@ From repository root on x86_64-unknown-linux-gnu, base
 Python 3.12.14, rustc 1.88.0 (6b00bc388, LLVM 20.1.5), Clippy 0.1.88,
 rustfmt 1.8.0-stable and GNU objdump 2.44.
 
-- `python3 tests/f06/test_validate.py -v` passed six synthetic tests
+- `python3 tests/f06/test_validate.py -v` passed seven synthetic tests
   including CLI status, missing evidence, profile substitutions, unknown
   and nonzero counters, missing transitions and both timing boundaries.
 - `bash tests/f06/run.sh --check` passed formatting, lint, six debug and
@@ -101,3 +101,22 @@ rustfmt 1.8.0-stable and GNU objdump 2.44.
 - No timing rerun. No dedicated hardware, capture adapter, real queue,
   detector instrumentation or integrated backend exercised. Device
   counters remain unknown and independent review remains pending.
+
+## AUD-F06-report-01 · independent test inputs
+
+The fixture now fixes the expected profile, six pins and ten counters
+independently of the checker. The omission test removes each field from
+both profiles, then from the report alone. In a disposable copy, deleting
+`instrumentation` from the checker's `PINS` made the following test exit 1.
+The mutant accepted two profiles missing that pin (`ValueError not raised`)
+and rejected intact plans in the report-only cases. The unchanged checker
+passed all seven tests above with Python 3.12.14.
+
+Replay the expected failure in Bash from the repository root.
+
+```bash
+d=$(mktemp -d)
+cp tests/f06/test_validate.py "$d"
+sed 's/, "instrumentation"//' tests/f06/validate.py > "$d/validate.py"
+python3 "$d/test_validate.py" -v Evidence.test_missing_profile_fields
+```

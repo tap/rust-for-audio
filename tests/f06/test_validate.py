@@ -9,11 +9,24 @@ import unittest
 
 import validate
 
+# Independent expectations for the device protocol. A checker edit must never
+# silently change the evidence in these test cases.
+EXPECTED_PROFILE = {
+    "protocol": "f06-device-v1", "host": "dedicated", "graph": "mono-f32-delay-gain-v1",
+    "rate_hz": 48_000, "frames": 64, "event_cap": 8, "span_cap": 9, "warmup": 0,
+    "calls": 20_000, "completed_fades": 10_000, "limit_ns": 666_666,
+}
+EXPECTED_PINS = {"target", "device", "backend", "build", "load", "instrumentation"}
+EXPECTED_COUNTERS = {
+    "allocations", "frees", "resolutions", "initializations", "materializations",
+    "device_underruns", "device_overruns", "discontinuities", "lost_records", "waits",
+}
+
 
 def fixture():
-    pins = {key: str(i) * 64 for i, key in enumerate(sorted(validate.PINS), 1)}
+    pins = {key: str(i) * 64 for i, key in enumerate(sorted(EXPECTED_PINS), 1)}
     plan = {
-        "profile": validate.PROFILE | pins, "calibration_id": "a" * 64,
+        "profile": EXPECTED_PROFILE | pins, "calibration_id": "a" * 64,
         "empty_ns": [1] * 1000, "run_id": "b" * 64,
     }
     paths = ("fade_down", "retirement_full", "fade_up", "reply_full")
@@ -29,7 +42,7 @@ def fixture():
     ]
     return plan, {
         "profile": plan["profile"].copy(), "run_id": plan["run_id"],
-        "counters": dict.fromkeys(validate.COUNTERS, 0), "callbacks": callbacks,
+        "counters": dict.fromkeys(EXPECTED_COUNTERS, 0), "callbacks": callbacks,
     }
 
 
@@ -57,10 +70,24 @@ class Evidence(unittest.TestCase):
         self.assertEqual(summary["completed_fades"]["count"], 10_000)
         self.assertEqual(summary["completed_fades"]["max_ns"], 19_999)
 
+    def test_missing_profile_fields(self):
+        for key in sorted(EXPECTED_PROFILE.keys() | EXPECTED_PINS):
+            # Even matching omissions in plan and report must fail.
+            value = self.plan["profile"].pop(key)
+            del self.report["profile"][key]
+            with self.subTest(key=key, missing="both"), self.assertRaisesRegex(
+                    ValueError, "plan.profile fields"):
+                validate.validate(self.plan, self.report)
+            self.plan["profile"][key] = value
+            with self.subTest(key=key, missing="report"), self.assertRaisesRegex(
+                    ValueError, "report.profile fields"):
+                validate.validate(self.plan, self.report)
+            self.report["profile"][key] = value
+
     def test_identity(self):
         self.reject(self.plan, "calibration_id", [self.report["run_id"]], "reused")
         self.reject(self.report, "run_id", ["c" * 64], "run_id")
-        for key in validate.PINS:
+        for key in EXPECTED_PINS:
             self.reject(self.report["profile"], key, ["d" * 64], key)
             self.reject(self.plan["profile"], key, ["unknown"], key)
         for key, value in (("host", "shared"), ("frames", 128), ("event_cap", 9),
@@ -70,9 +97,7 @@ class Evidence(unittest.TestCase):
 
     def test_unknown_or_nonzero_counters(self):
         counters = self.report["counters"]
-        for key in ("allocations", "frees", "resolutions", "initializations",
-                    "materializations", "device_underruns", "device_overruns",
-                    "discontinuities", "lost_records", "waits"):
+        for key in sorted(EXPECTED_COUNTERS):
             self.reject(counters, key, [None, "unknown", 1, -1, False, 0.0], key)
             del counters[key]
             with self.assertRaisesRegex(ValueError, "counters fields"):
