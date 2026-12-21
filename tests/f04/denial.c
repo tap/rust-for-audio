@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/personality.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -59,6 +60,8 @@ static void deny_protection_changes(void) {
 
 int main(void) {
     require(sysconf(_SC_PAGESIZE) == 4096, "page size");
+    int flags = personality(0xffffffffUL);  // query only
+    require(flags != -1 && !(flags & READ_IMPLIES_EXEC), "read must not imply execute");
     const size_t size = 4096;
     unsigned char resident;
     puts("F04 begin");
