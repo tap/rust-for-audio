@@ -99,7 +99,7 @@ Every ID links to its evidence, proposed fix and closure test. All dispositions 
 | [AUD-RUST-05](0d07bcd/RUST.md#aud-rust-05) | Rust | Medium | Bind expected errors to the teaching site | Open | Unassigned | [F08](../VERIFICATION.md#source-to-book) |
 | [AUD-CPP-02](0d07bcd/CPP.md#aud-cpp-02) | C++ newcomer | Medium | Early labs depend on unnamed Rust features | Open | Unassigned | [M2–3](../CURRICULUM.md#first-use-map) |
 | [AUD-CPP-03](0d07bcd/CPP.md#aud-cpp-03) | C++ newcomer | Medium | The move analogy predicts the wrong operations | Open | Unassigned | [M2–3](../PEDAGOGY.md#ownership-predictions) |
-| [AUD-CPP-04](0d07bcd/CPP.md#aud-cpp-04) | C++ newcomer | Medium | A workspace test can pass without the learner's edit | Open | Unassigned | [M2](../PEDAGOGY.md#exercise-evidence) |
+| [AUD-CPP-04](0d07bcd/CPP.md#aud-cpp-04) | C++ newcomer | Medium | A workspace test can pass without the learner's edit | Open | Unassigned | [M1/F08, M2 and M3–6](../PEDAGOGY.md#independent-release-replay) |
 | [AUD-CPP-05](0d07bcd/CPP.md#aud-cpp-05) | C++ newcomer | Medium | The first mixed-language build lacks a taught route | Open | Unassigned | [M4](../CURRICULUM.md#native-build-and-ownership) |
 | [AUD-CPP-06](0d07bcd/CPP.md#aud-cpp-06) | C++ newcomer | Medium | Editor and compiler exercises borrow later instruction | Open | Unassigned | [M5–6](../CURRICULUM.md#editor-entry) |
 | [AUD-DSP-04](0d07bcd/DSP.md#aud-dsp-04) | DSP and real-time audio | Medium | Latency and events lack a shared frame clock | Open | Unassigned | [F01–03](../VERIFICATION.md#numerical-evidence) |

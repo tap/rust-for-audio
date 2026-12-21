@@ -59,7 +59,13 @@ Host tracks draft revision, latest accepted plan, desired job and confirmed audi
 
 Explicit live requests carry stream epoch, audible generation, node ID, parameter ID, host frame and sequence. Validate schema, units, range and smoothing rule off-thread and resolve to a bounded slot tied to that identity. Recheck epoch, generation and binding at consumption before writing. Drop and count stale events even if slot numbers match. Scope coalescing to an identical target and scheduled instant for replaceable values only. Match replies to request and generation, ignore reordered older replies and expose audible changes only on audio confirmation. During a fade report both generations and freeze new live controls until completion.
 
-Use bounded decimated snapshots. Run Fourier analysis and drawing off the callback. Permit one outstanding pull per authorized view with a capped payload and one latest snapshot, dropping excess telemetry. Include stream epoch, rate, sequence and acquisition frame/time. Mark stale data, cancel subscriptions and clear plots on restart, resubscribe and reject late previous-stream data. Keep device faults and transport status independently latched. Provide a keyboard-accessible tree with branch paths, named ports, units, textual errors at both endpoints and numerical plot summaries. Recover focus at the nearest surviving ancestor after undo.
+Use bounded decimated snapshots. Run Fourier analysis and drawing off the callback. Permit one outstanding pull per authorized view with a capped payload and one latest snapshot, dropping excess telemetry. Include stream epoch, rate, sequence and acquisition frame/time.
+
+Bind each probe to the audible generation, node ID and port captured at acquisition. Carry that identity through analysis, outstanding pulls and display. On graph replacement clear and rebind affected views, reject late results for previous bindings even in the same stream, and restart analysis windows. During a fade label each generation’s probes separately. Label mixed output with both generations and its transition interval.
+
+Mark stale data, cancel subscriptions and clear plots on restart, resubscribe and reject late previous-stream data. Keep device faults and transport status independently latched.
+
+Provide a keyboard-accessible tree with branch paths, named ports, units, textual errors at both endpoints and numerical plot summaries. Recover focus at the nearest surviving ancestor after undo.
 
 ## Frame clocks and live admission
 
