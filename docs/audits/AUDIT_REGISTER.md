@@ -2,7 +2,7 @@
 
 ## First implementation reviews
 
-**Revise both drafts.** The [F08 and F01 review register](f08-f01/README.md) records the independent verdicts, counterexamples and proposed closure checks for [PR #5](https://github.com/tap/rust-for-audio/pull/5) and [PR #6](https://github.com/tap/rust-for-audio/pull/6). These findings concern the two experiments. The earlier plan reviews below retain their original scope and status at review time.
+**Revisions ready for owner review.** See the [second review](f08-f01/review-2/README.md) for the tested revisions, follow-up controls and remaining limitations. The [F08 and F01 review register](f08-f01/README.md) records the independent verdicts, counterexamples and proposed closure checks for [PR #5](https://github.com/tap/rust-for-audio/pull/5) and [PR #6](https://github.com/tap/rust-for-audio/pull/6). These findings concern the two experiments. The earlier plan reviews below retain their original scope and status at review time.
 
 ## Foundation review history
 

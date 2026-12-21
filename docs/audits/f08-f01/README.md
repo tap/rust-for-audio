@@ -1,5 +1,9 @@
 # First implementation reviews · 2026-12-21 UTC
 
+**Update.** The [independent re-review](review-2/README.md) supersedes the initial recommendation for the revised commits. The original findings and judgments below remain historical evidence.
+
+## Original recommendation
+
 **Revise both drafts before merge.** Retain the working examples and measured traces. Repair the checks that can accept incorrect evidence. The [coordinator replay](REPLAY.md) supplements the nine reports below.
 
 | Candidate against [main at b0bd5ff](https://github.com/tap/rust-for-audio/commit/b0bd5fff55b6a4db9c4a751f248c625979270ccf) | What the results support | What remains open |
