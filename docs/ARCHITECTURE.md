@@ -20,6 +20,8 @@ stage ::= primitive
         | "planar_section<" primitive { "," primitive } ">"
 ```
 
+At the [F01 candidate pin](../tests/f01/README.md), keep `with_block` model-only. Catenae's `with_chunk<N>` processes short pieces immediately. A fixed-size block that waits for more input needs a separate contract. The tested parallel form splits channel groups, and serial composition flattens the tested groupings to one C++ type. Retain the project tree for round trips.
+
 Serial processing proceeds left to right. Require grouping for every pair. Round-trip both `((a|b)|c)` and `(a|(b|c))` by ordered structure, kinds, options and losslessly encoded typed values under the same version. Reject bare chains and unrepresentable values. Text import creates fresh IDs and resets history. Session reload preserves IDs but starts a fresh stream with reset state. Generate diagrams from the versioned project grammar. Verify grouped C++ export separately. Never infer reversibility from lowered IR.
 
 Apply moves atomically to parent slots. Preserve IDs on move and undo, mint new IDs on duplication. Reject cycles, shared children, wrong arity and incompatible ports. Keep incomplete gestures and invalid drafts outside accepted plans. Require explicit adapters. Each Catenae-enabled form and combination needs a pinned F01 source mapping and distinguishing native fixture. Record branch routing and alignment, block behavior, layout, rate and state. Never infer mixing from parallel composition. Label unsupported forms model-only or reject them, including at export and JIT entry.
