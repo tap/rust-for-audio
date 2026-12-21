@@ -69,9 +69,11 @@ transfer, general graph validation, backend identity verification or
 interpreter qualification. This is a screen of internally generated data.
 The assembly check requires a leaf callback with scalar multiplication,
 no visible calls or system calls and only local jumps on the pinned build.
-Allocation and free counters, lazy initialization and resolution, device
-underruns, clock behavior on a device and floating-point environment remain
-unverified. Before live use require independent review, F05, instrumentation
+The [separate offline probe](allocation/README.md) counts Rust global
+allocator calls in its own build. The timing observer still lacks allocation
+and free counters. Lazy initialization and resolution, device underruns,
+device clock behavior and floating-point environment remain unverified.
+Before live use require independent review, F05, instrumentation
 and fresh V11–12 evidence with each actual backend, transition and device.
 
 ## Review follow-up
