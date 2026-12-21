@@ -67,3 +67,65 @@ See the [independent review and rechecks](../../docs/audits/f07/REVIEW.md).
 - **AUD-F07-UI-02** Both stall tests now bind to the edited revision and issue another pull before reopening. The browser interaction checks both cancellations while stalled.
 - **AUD-F07-UI-03** Queue accounting now sums actual sample buffer byte lengths. In a temporary copy of the fixture, replacing `Float32Array(256)` with `Float32Array(512)` reported 4,096 bytes for one pending and one latest snapshot. Both stall tests failed on sample length.
 - **AUD-F07-UI-04** Both chain groupings check the entire tree against a precomputed exchange of the original child objects, including after session reload. In a separate temporary copy, assigning ID 999999 to the first child after a chain swap failed the identity test. The title now covers mono imports too.
+
+## Dedicated worker and blocked Chromium renderer · F07 / III.24 / V15
+
+Can the synthetic producer keep replacing a single snapshot while the page
+event loop is blocked for one and two seconds? Replay on the same Linux,
+Node, Chromium and Playwright versions as above, from the repository root.
+
+```bash
+node --check tests/f07/producer.js && node --check tests/f07/renderer.cjs
+node tests/f07/test.cjs
+node tests/f07/browser.cjs
+node tests/f07/renderer.cjs
+sha256sum tests/f07/{model.js,probe.js,producer.js,renderer.cjs} | sha256sum
+```
+
+The isolated page and three scripts are intercepted in memory. No server
+or changes to desktop assets. The [dedicated worker](https://html.spec.whatwg.org/multipage/workers.html)
+runs the existing model and probe, producing every 50 ms and on each pull.
+Only a pull can trigger a sample message. The next pull acknowledges the
+previous transfer. Charge the actual buffer length until acknowledgement,
+including across cancellation. Count detached storage once and add the
+probe's latest bytes. Expect a peak of two payloads and 2,048 sample bytes.
+This excludes displayed data, temporary buffers, message overhead and heap
+retention. No claim about total memory or peak allocations.
+
+A 200 ms worker timer edits Drive during the busy loop. The page expects
+generation 2 on the same root, port, epoch and rate. It rejects delayed
+generation 1 even with age set to zero, then displays a current sample.
+A second outstanding reply crosses a restart at 44,100 Hz. Require two
+cancellations, empty output on stale replies and a successful update in
+epoch 2. Mutations isolate generation, epoch, node, port, rate, oversized
+storage and the 100/101 ms age boundary. The output is a DOM sample readout.
+Binding changes follow a scripted trace, without engine confirmation.
+
+### Shared Debian 13 x86-64 replay
+
+Base `439f0a9` with the two scripts above, combined digest
+`ed5e7d004dfc7aefbb6b7e98e6c5abf213adcc94707ee6771236c803a4167053`.
+Syntax, seven model cases, browser smoke and both new stalls passed.
+Chromium required an approved process outside the socket-restricted sandbox.
+An earlier synchronous request attempt returned no timer snapshot. Before
+the startup handshake even a busy loop could resume without an edited
+reply. The worker now signals that it has received the first pull before
+the renderer blocks. The cause of the earlier delay remains uncertain.
+
+| Blocked ms | Timer ticks / replacements | Edit / completion past due ms | Resume to display ms | Current / reopened age ms | Renderer CPU ms |
+| --- | --- | --- | --- | --- | --- |
+| 1,000.3 | 20 / 18 | 0.9 / 3.1 | 20.3 | 0.7 / 3.1 | 1,090 |
+| 2,000.3 | 39 / 37 | 3.2 / 3.6 | 11.2 | 2.8 / 0.1 | 1,850 |
+
+Both reached 2 payloads / 2,048 B, two cancellations and zero stale
+displays. Worker edit plus rebind stayed within the exploratory 25 ms
+budget. Age and resume to DOM update stayed within 100 ms. CPU is the
+difference in summed Chromium renderer process times from
+[SystemInfo.getProcessInfo](https://chromedevtools.github.io/devtools-protocol/tot/SystemInfo/#method-getProcessInfo)
+around the exercise, including worker startup and the deliberate busy loop.
+It exceeded the virtual fixture's 100 ms ceiling in both cases. Process
+turnover can skew this comparison. Producer-only cost remains unknown.
+Keep F07 open. No audio load or underrun counter, paint timing, packaged
+host, assistive technology, analysis windows, fades or real port switches
+were exercised. The Rust, book, native and release checks are outside this
+isolated browser experiment.
