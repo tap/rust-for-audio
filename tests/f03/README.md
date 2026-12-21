@@ -44,6 +44,9 @@ static result checks and two controlled failures, see
 [worker resource limits](LIMITS.md). The default and trace runs do not
 apply these limits.
 
+For a separate sample of the actual Linux worker mappings, see the
+[loader replay](LOADER.md). This checks one snapshot after process startup.
+
 ## Generated input limits
 
 The [F03 input limit](../../docs/FEASIBILITY.md#input-limits-for-f03-and-f07)
