@@ -28,7 +28,7 @@ fn check_schema<R: Runtime>(
 fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .plugin(
-            tauri::plugin::Builder::new("local-only")
+            tauri::plugin::Builder::<R>::new("local-only")
                 .on_navigation(|view, url| allowed_page(view.label(), url))
                 .build(),
         )
