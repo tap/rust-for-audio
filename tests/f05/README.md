@@ -7,6 +7,9 @@ before dispatch, reserve both return slots at installation and quiesce before
 draining, the model can reject stale work, preserve the active continuation
 and release each owner once, even if callbacks stop.
 
+See the [two-thread follow-up](THREADS.md) for separate synthetic handoff
+evidence, replay commands and remaining concurrency limits.
+
 ## Model and observations
 
 [model.rs](model.rs) runs one scheduler action at a time in safe Rust.
