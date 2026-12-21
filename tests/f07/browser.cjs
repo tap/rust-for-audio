@@ -78,12 +78,16 @@ const assert = require("node:assert/strict");
         if (name !== "check_schema" || !(bytes instanceof Uint8Array) ||
             new TextDecoder().decode(bytes) !== "schema1/registry1")
           throw Error("unexpected request");
+        if (location.hash === "#version") throw "unsupported schema";
         if (location.hash === "#deny") throw Error("denied");
         return "matched";
       } } };
     });
     await page.reload();
     assert.equal(await page.textContent("#environment"), "Model · Schema matched");
+    await page.goto("http://localhost/index.html#version");
+    await page.reload();
+    assert.equal(await page.textContent("#environment"), "Model · Schema mismatch");
     await page.goto("http://localhost/index.html#deny");
     await page.reload();
     assert.equal(await page.textContent("#environment"), "Model · Host unavailable");

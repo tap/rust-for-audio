@@ -145,8 +145,8 @@ async function checkDesktop() {
     const tag = new TextEncoder().encode("schema1/registry1");
     const result = await window.__TAURI__.core.invoke("check_schema", tag);
     label.textContent = result === "matched" ? "Model · Schema matched" : "Model · Schema mismatch";
-  } catch {
-    label.textContent = "Model · Host unavailable";
+  } catch (error) {
+    label.textContent = error === "unsupported schema" ? "Model · Schema mismatch" : "Model · Host unavailable";
   }
 }
 checkDesktop();

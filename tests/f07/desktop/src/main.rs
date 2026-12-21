@@ -107,6 +107,7 @@ mod tests {
             assert!(reason.as_str().unwrap().contains("not allowed"), "{reason}");
         }
         for bad in [
+            InvokeBody::Raw(b"schema1/registry2".to_vec()),
             InvokeBody::Raw(vec![0; 18]),
             InvokeBody::Raw(vec![]),
             InvokeBody::default(),
