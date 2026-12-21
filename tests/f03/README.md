@@ -35,7 +35,8 @@ Replace the argument with the location of the extracted tree's
 digests, builds the harness with GCC, prints local hashes and removes its
 private directory on exit. It expects trusted development headers and system
 tools. The second command requires permission to trace the harness using
-`strace`. Keep all outputs local. No network, device, checkout of another
+`strace` and CPython 3.12.14 on PATH as `python` for
+[trace verification](#complete-trace-replay). Keep all outputs local. No network, device, checkout of another
 project, installed Clang driver or LLVM command-line tools needed.
 
 For a separate Linux replay with one build, a fixed child process budget,
@@ -117,6 +118,61 @@ See the official LLVM 19.1.7 sources for
 and [definition ownership](https://github.com/llvm/llvm-project/blob/llvmorg-19.1.7/llvm/include/llvm/ExecutionEngine/Orc/Core.h).
 
 ## Local observations
+
+### Complete trace replay
+
+**AUD-TGT-C02 · R5 · IV.17 · partial V14.** At base
+`462b356c59ab073cf030c48d78e64d4cfcc3914a` the old awk check accepted a
+synthetic trace consisting solely of a successful start marker write.
+The [runner](run.sh) now requests hexadecimal strings up to 8,192 bytes,
+one quiet flag to retain exit status and the same traced syscall set.
+The [checker](trace_check.py) expects the strace 6.13 file format and
+a single worker ID. Reject a truncated, failed or short write. Require
+the standalone start marker before the completion marker and end with
+`exit_group(0)` followed by a successful exit report. Check the complete
+stdout and stderr bytes with the existing [resource replay](LIMITS.md)
+pins. The shell separately requires success from strace.
+
+The original forbidden event check still applies from the first marker
+through termination. It covers opens, creation, process launches and
+`PROT_EXEC` requests in the selected calls. Loader startup and the host
+build remain outside that check. The private trace is removed on exit.
+A matching trace cannot authenticate its producer or prove that every
+kernel event was captured.
+
+2026-12-21 UTC, same Debian, GCC, LLVM and strace versions as the
+[original trials](#original-six-trials). Local setup used
+`source ../pr-reviews/env.sh` for CPython 3.12.14. Run separately from
+the repository root. The first four commands should succeed and the
+last four should exit 2.
+
+```bash
+bash -n tests/f03/run.sh
+sha256sum tests/f03/{run.sh,trace_check.py,probe.cpp,limits.py}
+TRACE=1 bash tests/f03/run.sh ../llvm19/usr/lib/llvm-19
+LIMITS=1 bash tests/f03/run.sh ../llvm19/usr/lib/llvm-19
+bash tests/f03/run.sh
+CI=true TRACE=1 bash tests/f03/run.sh ../llvm19/usr/lib/llvm-19
+TRACE=1 LIMITS=1 bash tests/f03/run.sh ../llvm19/usr/lib/llvm-19
+TRACE=2 bash tests/f03/run.sh ../llvm19/usr/lib/llvm-19
+```
+
+| Updated item | SHA-256 |
+|---|---|
+| run.sh | `1975341e4a38772f98eff8ca881bd7a18e29231051a62c2a87af6c177c04c0b1` |
+| trace_check.py | `35ddca39c9fefb063007bfc810411343f9277ce18eab075f6e039d2770b59807` |
+
+The original probe and harness matched the boundary hashes below.
+Shell syntax passed and all four runner controls exited 2. The initial
+ptrace format check was denied inside the sandbox. With permission to
+trace the fixed probe the full trace replay exited 0 at 62,412 KiB peak
+RSS. Eleven in-memory controls failed as intended. These covered start
+alone, each missing or duplicate marker, reversed markers, absent exit,
+two nonzero statuses and inserted openat and executable protection
+requests. The limits replay also exited 0, rejecting two process
+failures and seven altered results, with successful peaks of 61,480
+and 62,092 KiB. No generated code or target admission was involved.
+The default path and separate object test were unchanged and skipped.
 
 ### Boundary replay
 

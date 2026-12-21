@@ -17,7 +17,7 @@ sha256sum tests/f04/{preflight,reference}.py
 python -ISB tests/f04/preflight.py
 ```
 
-Expect three passing tests, 26 target denials and the offline result below. An unexpected denial reason, accepted negative control, missing source, mismatched reference or ZIP digest, or failed launch fails the run. Only the reference source and complete ZIP digests are enforced by the package tests. Compare the printed preflight script, interpreter and optional native input digests manually with the table below. The survey and `sha256sum` commands only report these observations. Restore the original files and recorded environment before retesting. The archive exists only in memory. Temporary installations are removed on exit.
+Expect four passing tests, 26 original target denials, ten additional generation type denials and the offline result below. An unexpected denial reason, accepted negative control, missing source, mismatched reference or ZIP digest, or failed launch fails the run. Only the reference source and complete ZIP digests are enforced by the package tests. Compare the current preflight script digest manually with the [generation type replay](IDENTITY.md). The table below records the earlier three-test snapshot and supplies the interpreter and optional native input digests for manual comparison. The survey and `sha256sum` commands only report these observations. Restore the original files and recorded environment before retesting. The archive exists only in memory. Temporary installations are removed on exit.
 
 ## Target hypothesis and observations
 
