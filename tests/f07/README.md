@@ -133,6 +133,8 @@ isolated browser experiment.
 
 ### Review corrections on top of `7c72897`
 
+See the [independent renderer re-review](../../docs/audits/experiments/telemetry.md).
+
 **AUD-F07-UI-08.** The worker measures each detached transfer, including
 the cancelled one at restart. The page acknowledges pull 4 separately and
 waits for one final summary before asserting the whole run's peaks. This
