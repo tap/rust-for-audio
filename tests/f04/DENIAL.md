@@ -1,4 +1,4 @@
-# F04 · Linux denies the request to execute a data page
+# F04 · Linux denies execute permission on a data page
 
 **Native execution remains excluded.** This V14 experiment addresses the
 denial case in [F04](../../docs/FEASIBILITY.md#f04--target-and-package).
