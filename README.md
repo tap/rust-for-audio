@@ -15,6 +15,10 @@ Read the [charter](docs/CHARTER.md), [curriculum](docs/CURRICULUM.md), [pedagogy
 
 The existing condensed tutorial was a proof of concept, not a verified manuscript. This RFC proposes its replacement; it does not claim working examples or integrations.
 
+## Review status
+
+The [audit register](docs/audits/AUDIT_REGISTER.md) tracks the nine reviews and proposed revisions. The [roadmap](docs/ROADMAP.md#dependencies-and-scope) defines which evidence each milestone needs. The owner decides whether to accept the baseline. Implementation and feasibility experiments require separate authorization.
+
 ## Status and licensing
 
 Public development is intentional to control CI expenses and support reproducibility. Licensing has not yet been approved. Public visibility is not a license grant. Do not redistribute dependency source or accept substantial external contributions until licensing and contribution policies are resolved. In particular, confirm Catenae permissions with the owner before vendoring or distributing any of its source or binaries.

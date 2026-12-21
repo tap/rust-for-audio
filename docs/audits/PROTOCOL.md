@@ -1,6 +1,6 @@
 # Adversarial review protocol
 
-Status: protocol proposed; no independent audit yet performed. Use separate read-only review contexts, initially the same exact RFC commit; do not supply author's defense before findings. Human owner is adjudicator. Reviewer may use official/pinned primary docs and reproducible experiments; distinguish observed defects from suspected risks. Never ask reviewers simply whether the plan is good.
+Status — proposed. See the [register](AUDIT_REGISTER.md) for completed reviews and open decisions. Use separate read-only review contexts, initially the same exact RFC commit; do not supply author's defense before findings. Human owner is adjudicator. Reviewer may use official/pinned primary docs and reproducible experiments; distinguish observed defects from suspected risks. Never ask reviewers simply whether the plan is good.
 
 ## Common prompt
 
@@ -22,4 +22,4 @@ Status: protocol proposed; no independent audit yet performed. Use separate read
 
 Store reviews under docs/audits/ with reviewer lens, commit, date, evidence and limitations. Consolidate findings without erasing dissent; deduplicate by root cause. Assign an owner (or unassigned), resolution PR and closure evidence. Blocker/high must be resolved or explicitly accepted by owner with rationale and scope mitigation; unresolved safety/licensing blockers prevent related claims or distribution. Re-review changed material independently before owner approval. Medium/low may be tracked to milestone with documented owner decision. Update ADRs and baseline only after review. No automatic merge.
 
-Use FINDING_TEMPLATE.md and AUDIT_REGISTER.md. This RFC contains prompts, not fictional reviewer reports.
+Use FINDING_TEMPLATE.md and AUDIT_REGISTER.md. For revisions, identify the exact candidate commit, compare each affected criterion with the change, and record any remaining gaps separately from implementation evidence still due. Only the owner can accept risk or approve the baseline.
