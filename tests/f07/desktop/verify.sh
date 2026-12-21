@@ -13,4 +13,5 @@ cd "$work/empty"
 # Bound the wait if mock IPC fails to reply.
 binary="$work/install/bin/editor-check"
 sha256sum "$binary"
-timeout 30s "$binary" --verify-policy
+timeout 30s "$binary" --verify-policy > "$work/result"
+grep -Fx "F07 installed policy checks passed (mock IPC, no live WebKit)" "$work/result"

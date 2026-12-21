@@ -117,10 +117,16 @@ mod policy {
         assert!(matches!(cap.permissions.as_slice(),
             [PermissionEntry::PermissionRef(id)] if id.get() == "allow-check-schema"));
 
-        let app = configure(mock_builder())
+        // Use the exact desktop handler for the schema. Install the two
+        // resource doubles on a separate dispatcher under the same policy.
+        let app = configure(mock_builder()).build(context).unwrap();
+        let resources = mock_builder()
             .manage(Attempts::default())
-            .invoke_handler(tauri::generate_handler![check_schema, open_file, record])
-            .build(context)
+            .invoke_handler(tauri::generate_handler![open_file, record])
+            .build(tauri::generate_context!())
+            .unwrap();
+        let probe = WebviewWindowBuilder::new(&resources, "editor", Default::default())
+            .build()
             .unwrap();
         let editor = WebviewWindowBuilder::new(&app, "editor", Default::default())
             .build()
@@ -153,9 +159,9 @@ mod policy {
         for denied in [
             invoke(&other, here, check, valid()),
             invoke(&editor, "https://example.invalid/", check, valid()),
-            invoke(&editor, here, "record", InvokeBody::default()),
+            invoke(&probe, here, "record", InvokeBody::default()),
             invoke(
-                &editor,
+                &probe,
                 here,
                 "open_file",
                 InvokeBody::Raw(b"outside-session".to_vec()),
@@ -165,7 +171,7 @@ mod policy {
             let reason = denied.unwrap_err();
             assert!(reason.as_str().unwrap().contains("not allowed"), "{reason}");
         }
-        assert_eq!(app.state::<Attempts>().0.load(Ordering::Relaxed), 0);
+        assert_eq!(resources.state::<Attempts>().0.load(Ordering::Relaxed), 0);
         for bad in [
             InvokeBody::Raw(b"schema1/registry2".to_vec()),
             InvokeBody::Raw(vec![0; 18]),
