@@ -7,6 +7,11 @@ overlapping generations? These are original arithmetic fixtures. There is no
 Catenae dependency, fallback, interpreter or generated native code in this
 experiment. [F03 and F04](../../docs/FEASIBILITY.md) remain open.
 
+For the separate F03/F04 backend trial, see
+[in-memory relocatable objects](OBJECTS.md). That trial inspects
+the emitted bytes without linking or executing them. The observations
+below describe only the original definition path.
+
 ## Replay
 
 Start at the repository root in Bash on Debian 13 amd64. Use a trusted
