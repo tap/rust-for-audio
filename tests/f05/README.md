@@ -7,8 +7,9 @@ before dispatch, reserve both return slots at installation and quiesce before
 draining, the model can reject stale work, preserve the active continuation
 and release each owner once, even if callbacks stop.
 
-See the [two-thread follow-up](THREADS.md) for separate synthetic handoff
-evidence, replay commands and remaining concurrency limits.
+The [two-thread experiment](THREADS.md) tests synthetic ownership transfers.
+The [Loom model](ordering/README.md) checks visibility during one swap.
+Each has separate replay steps and limits.
 
 ## Model and observations
 
