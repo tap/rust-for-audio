@@ -1,10 +1,24 @@
 # RFC-0001 audit register
 
+**Ready for owner review.** Nine independent AI reviewers checked the [revised plan in PR #3](https://github.com/tap/rust-for-audio/pull/3) on 2026-12-21 UTC. All nine found the original acceptance criteria addressed at the planning stage. The [reports](#independent-reports) distinguish that judgment from the execution evidence due later. Owner disposition remains open for the 51 original findings and one new finding.
+
+## Revision review
+
+The second round covers [`195356c`](https://github.com/tap/rust-for-audio/commit/195356c3a63d35ab6d1902e328839ef91ba9b6e6) against the [first audit in PR #2](https://github.com/tap/rust-for-audio/pull/2). Three reviewers then checked the affected criteria again at [`db54021`](https://github.com/tap/rust-for-audio/commit/db5402190791b1ea21156ed132539d69740de87a). Their addenda record the outcomes.
+
+| Follow-up | Revision and remaining evidence | Independent assessment |
+|---|---|---|
+| AUD-UI-07 · New · Medium · Open · Unassigned | [Probe identity](../ARCHITECTURE.md#controls-and-telemetry) now includes generation, node and port. At M5 and M6 the [delayed telemetry test](../VERIFICATION.md#editor-evidence) must detect a reading from A attributed to B even at the same sample rate. | [Frontend](195356c/UI.md) |
+| AUD-CPP-04 · Tracking clarification | The register and [offline replay](../PEDAGOGY.md#independent-release-replay) now require a wrong learner edit to fail at M1/F08, M2 and each volume entry. | [C++ newcomer](195356c/CPP.md) |
+| AUD-CAT-02 · Test clarification | [F02](../FEASIBILITY.md#f02--native-bridge) requires separate peer reset and destruction trials against isolated controls. | [Catenae](195356c/CAT.md) |
+
+## Original audit
+
 **First review — revise before baseline approval.** All nine reviewers recommended revision. They recorded 51 open findings across 22 related decisions. The counts include overlapping findings from different lenses. There are 23 high, 27 medium and 1 low severity findings. No reviewer classified a finding as a blocker.
 
 Reviewed on 2026-12-21 UTC against [PR #1](https://github.com/tap/rust-for-audio/pull/1) at [`0d07bcd23943a9b1df79ee5e43d1faf60e51abf9`](https://github.com/tap/rust-for-audio/commit/0d07bcd23943a9b1df79ee5e43d1faf60e51abf9), based on `0c8fcaf8a1cf728a06443dc10960ec3fd2240503`. The owner decides dispositions under the [audit protocol](PROTOCOL.md).
 
-## Proposed disposition
+## Proposed disposition of the original findings
 
 Revise the plan for all 51 findings. The [finding log](#finding-log) links each ID to its original evidence and each proposed gate to the revised acceptance rule. The gate names when the team must demonstrate the rule. The original verdicts below describe the first review. All findings remain open for owner adjudication.
 
@@ -50,19 +64,19 @@ Each finding appears once in this table. Grouping preserves differences in scope
 
 ## Independent reports
 
-Each report includes assumptions, commands, checks, counterexamples, limits and proposed closure criteria. Source links refer to the reviewed commit. Each agent read all 18 files in a fresh context using the [common prompt and assigned lens](PROTOCOL.md). These are independent AI reviews of a documentation draft. The C++ newcomer review simulates a learner walkthrough. A human pilot, upstream source audit, feasibility experiments and implementation tests remain pending.
+Each report includes assumptions, commands, checks, counterexamples, limits and proposed closure criteria. Source links refer to the reviewed commit. Each round used nine fresh contexts with the [common prompt and assigned lens](PROTOCOL.md). Reviewers read all 18 tracked files in the first round and all 27 in the second. Severity counts below describe the first round. These are independent AI reviews of a documentation draft. The C++ newcomer review simulates a learner walkthrough. A human pilot, upstream source audit, feasibility experiments and implementation tests remain pending.
 
-| Lens | Verdict | High | Medium | Low |
-|---|---|---:|---:|---:|
-| [Rust](0d07bcd/RUST.md) | Revise | 1 | 4 | 0 |
-| [C++ newcomer](0d07bcd/CPP.md) | Revise | 1 | 5 | 0 |
-| [DSP and real-time audio](0d07bcd/DSP.md) | Revise | 3 | 2 | 0 |
-| [Catenae](0d07bcd/CAT.md) | Revise | 2 | 2 | 0 |
-| [Compiler](0d07bcd/JIT.md) | Revise | 4 | 3 | 0 |
-| [Frontend and systems](0d07bcd/UI.md) | Revise | 3 | 3 | 0 |
-| [Technical editing](0d07bcd/EDIT.md) | Revise | 2 | 3 | 0 |
-| [Verification](0d07bcd/VER.md) | Revise | 2 | 4 | 0 |
-| [Security and supply chain](0d07bcd/SEC.md) | Revise | 5 | 1 | 1 |
+| First report | First verdict | High | Medium | Low | Revision review |
+|---|---|---:|---:|---:|---|
+| [Rust](0d07bcd/RUST.md) | Revise | 1 | 4 | 0 | [Ready for owner review](195356c/RUST.md) |
+| [C++ newcomer](0d07bcd/CPP.md) | Revise | 1 | 5 | 0 | [Ready for owner review](195356c/CPP.md) |
+| [DSP and real-time audio](0d07bcd/DSP.md) | Revise | 3 | 2 | 0 | [Ready for owner review](195356c/DSP.md) |
+| [Catenae](0d07bcd/CAT.md) | Revise | 2 | 2 | 0 | [Ready for owner review](195356c/CAT.md) |
+| [Compiler](0d07bcd/JIT.md) | Revise | 4 | 3 | 0 | [Ready for owner review](195356c/JIT.md) |
+| [Frontend and systems](0d07bcd/UI.md) | Revise | 3 | 3 | 0 | [Ready for owner review](195356c/UI.md) |
+| [Technical editing](0d07bcd/EDIT.md) | Revise | 2 | 3 | 0 | [Ready for owner review](195356c/EDIT.md) |
+| [Verification](0d07bcd/VER.md) | Revise | 2 | 4 | 0 | [Ready for owner review](195356c/VER.md) |
+| [Security and supply chain](0d07bcd/SEC.md) | Revise | 5 | 1 | 1 | [Ready for owner review](195356c/SEC.md) |
 
 ## Finding log
 
@@ -124,7 +138,8 @@ Every ID links to its evidence, proposed fix and closure test. All dispositions 
 
 ## Baseline approval
 
-- [x] All nine lenses reviewed at the cited commit.
+- [x] All nine lenses reviewed the original and revised plans.
+- [x] Affected reviewers checked the follow-up changes.
 - [ ] Blocking findings resolved or affected scope removed.
 - [ ] Open risks and dispositions recorded.
 - [ ] ADRs and charter updated consistently.
