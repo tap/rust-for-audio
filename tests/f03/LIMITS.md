@@ -124,9 +124,16 @@ env -i "$(command -v python)" -ISB -c 'import runpy; runpy.run_path("tests/f03/l
 
 With the check added to the original timeout-only cleanup, this exited 1
 after just stop and timed wait. With the fix it exited 0. The real
-probe measurements above precede this cleanup change. No second full
-build after the fix. Repeated interrupts, failed cleanup and sudden
-parent loss remain untested.
+probe measurements above precede this cleanup change.
+
+A second full build and replay at `e649c53` on 2026-12-21 UTC used
+the same command, environment and fixed supervisor digest beginning
+`090888c3`. The interrupt regression passed. The normal and fresh
+children exited 0 in 0.166 and 0.115 seconds with peaks of 62,672
+and 61,900 KiB. The 32 MiB and stopped controls returned 127 and −9
+in 0.004 and 0.251 seconds. All stream lengths matched the table.
+Both denials and all seven altered results were rejected again.
+Repeated interrupts, failed cleanup and sudden parent loss remain untested.
 
 ## Interpretation
 
@@ -142,4 +149,5 @@ The unchanged probe ran under the new supervisor. Default and trace
 modes were outside this replay. No new syscall or memory protection
 evidence. No Rust, textbook, device or installed target changes, so
 workspace, listing, audio, release and packaging checks were skipped.
-Independent review and owner adjudication remain pending.
+See the [independent review](../../docs/audits/experiments/isolation.md).
+Owner adjudication remains pending.
