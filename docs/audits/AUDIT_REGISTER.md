@@ -1,13 +1,125 @@
-# Audit register
+# RFC-0001 audit register
 
-No independent reviews have yet been conducted. Populate after reviewing the exact foundation commit.
+**Verdict — revise before baseline approval.** All nine reviewers recommended revision. They recorded 51 open findings across 22 related decisions. The counts include overlapping findings from different lenses. There are 23 high, 27 medium and 1 low severity findings. No reviewer classified a finding as a blocker.
+
+Reviewed on 2026-12-21 UTC against [PR #1](https://github.com/tap/rust-for-audio/pull/1) at [`0d07bcd23943a9b1df79ee5e43d1faf60e51abf9`](https://github.com/tap/rust-for-audio/commit/0d07bcd23943a9b1df79ee5e43d1faf60e51abf9), based on `0c8fcaf8a1cf728a06443dc10960ec3fd2240503`. The owner decides dispositions under the [audit protocol](PROTOCOL.md).
+
+## What to settle first
+
+The immediate changes concern what the RFC requires for a pass. The planned experiments can supply the evidence later, once authorized. The following order is the coordinator’s recommendation. Each reviewer’s severity and full closure criteria remain in the linked reports.
+
+1. **Give the pilot a fair test.** M2 jumps from program anatomy to buffer moves and then from borrowing to traits. A reader could fail because they have never seen a vector or a method receiver. Supply the missing preparation and record what a reader can do without coaching. [Newcomer](0d07bcd/CPP.md#aud-cpp-01) · [Editor](0d07bcd/EDIT.md#aud-edit-01)
+2. **Define what counts as verified and releasable.** A green job that selects required tests can hide a skipped native run. A local build can also contain material excluded from public packages. Require results tied to the current commit, trusted release inputs and an artifact inventory for each permission state. [Verification](0d07bcd/VER.md#aud-ver-01) · [Security](0d07bcd/SEC.md#aud-sec-02)
+3. **Connect native integration to live use.** Single-threaded bridge tests and a toy handoff can both pass when the real handle must stay on its creating thread. Specify who can process and destroy each handle. Require a bound on callback work and a tested retirement path from the first live editor swap in III.20. [Rust](0d07bcd/RUST.md#aud-rust-01) · [DSP](0d07bcd/DSP.md#aud-dsp-01) · [Compiler](0d07bcd/JIT.md#aud-jit-03)
+4. **Identify what actually ran.** Correct samples could come from the interpreter or an older graph. Force a lookup failure and require the JIT verification case to fail. In a separate playback recovery case, check which graph stays audible, where late controls go and what the editor reports. [Compiler](0d07bcd/JIT.md#aud-jit-01) · [Verification](0d07bcd/VER.md#aud-ver-02) · [Frontend](0d07bcd/UI.md#aud-ui-02)
+
+## Decisions shared across reviews
+
+Each finding appears once in this table. Grouping preserves differences in scope and severity. For example, the Catenae reviewer rates ambiguous grouping medium. The frontend reviewer rates the broader risk of losing hierarchy and swapping stateful identities high. Resolving grouping alone would leave identity open.
+
+| Decision | Proposed acceptance rule | Review findings |
+|---|---|---|
+| **Pilot entry** | Give each selected pilot lesson a runnable starting point and name the concepts it must introduce or supply. Test the path with a new Rust reader. | [CPP-01](0d07bcd/CPP.md#aud-cpp-01), [CPP-02](0d07bcd/CPP.md#aud-cpp-02), [RUST-03](0d07bcd/RUST.md#aud-rust-03), [EDIT-01](0d07bcd/EDIT.md#aud-edit-01) |
+| **Move semantics** | Distinguish the C++ cast from the operation it selects. Check Rust copying, moves, reinitialization and partial moves separately. | [RUST-02](0d07bcd/RUST.md#aud-rust-02), [CPP-03](0d07bcd/CPP.md#aud-cpp-03) |
+| **Learner evidence** | Test the prompt, a plausible wrong answer and the learner’s own target. Anchor the intended diagnostic to the teaching site and require a passing repair. | [CPP-04](0d07bcd/CPP.md#aud-cpp-04), [RUST-05](0d07bcd/RUST.md#aud-rust-05), [EDIT-03](0d07bcd/EDIT.md#aud-edit-03), [VER-04](0d07bcd/VER.md#aud-ver-04) |
+| **Build independence** | Prove each promised configuration on a clean target. Include the embedded consumer, native linkage and the Volume III editor with only its prerequisites. | [RUST-04](0d07bcd/RUST.md#aud-rust-04), [CPP-05](0d07bcd/CPP.md#aud-cpp-05), [UI-06](0d07bcd/UI.md#aud-ui-06), [EDIT-02](0d07bcd/EDIT.md#aud-edit-02) |
+| **Later prerequisites** | Make the parser and kernel harness available before the labs that use them. Test the web prerequisites with a newcomer. Keep optional lowering out of the required path. | [CPP-06](0d07bcd/CPP.md#aud-cpp-06), [JIT-07](0d07bcd/JIT.md#aud-jit-07), [EDIT-05](0d07bcd/EDIT.md#aud-edit-05) |
+| **Release scope** | Specify what readers, CI and distributors can obtain, build and verify for each Catenae permission state. | [CAT-04](0d07bcd/CAT.md#aud-cat-04), [SEC-02](0d07bcd/SEC.md#aud-sec-02) |
+| **Native semantics** | Require distinguishing native fixtures per supported operator, including channel routing, block history and mixed-rate timing. Derive expected traces independently of shared routing code. | [CAT-01](0d07bcd/CAT.md#aud-cat-01), [DSP-04](0d07bcd/DSP.md#aud-dsp-04), [VER-05](0d07bcd/VER.md#aud-ver-05) |
+| **Foreign ownership** | Trace two independent handles through preparation, audio use and destruction on permitted threads. Exercise interference and shutdown cases. | [CAT-02](0d07bcd/CAT.md#aud-cat-02), [RUST-01](0d07bcd/RUST.md#aud-rust-01), [SEC-03](0d07bcd/SEC.md#aud-sec-03) |
+| **Graph identity** | Define which groupings and node identities survive text and session round trips. Test reordered identical siblings. | [CAT-03](0d07bcd/CAT.md#aud-cat-03), [UI-03](0d07bcd/UI.md#aud-ui-03) |
+| **Live revisions** | Specify audible output, control targets and diagnostics for cold start, failed edits and late replies. Admit each live backend against its own timing evidence. | [DSP-03](0d07bcd/DSP.md#aud-dsp-03), [JIT-06](0d07bcd/JIT.md#aud-jit-06), [UI-02](0d07bcd/UI.md#aud-ui-02) |
+| **Bounded work** | Limit events serviced per callback and pending UI snapshots. Test continuous refill and stalled consumers over a declared window that includes completed transitions. | [DSP-01](0d07bcd/DSP.md#aud-dsp-01), [UI-04](0d07bcd/UI.md#aud-ui-04), [VER-06](0d07bcd/VER.md#aud-ver-06) |
+| **State lifecycle** | Keep probe history out of playback. Require safe migration or reset, then destroy dependent state before unloading its code. Bound retained memory if unloading is deferred. | [DSP-02](0d07bcd/DSP.md#aud-dsp-02), [JIT-03](0d07bcd/JIT.md#aud-jit-03), [SEC-06](0d07bcd/SEC.md#aud-sec-06) |
+| **Compiler identity** | Demonstrate the exact generated entry ran. Fail a forced JIT test when a dependency is missing. Recheck target and ABI compatibility on cache hits. | [JIT-01](0d07bcd/JIT.md#aud-jit-01), [JIT-02](0d07bcd/JIT.md#aud-jit-02), [JIT-04](0d07bcd/JIT.md#aud-jit-04), [VER-02](0d07bcd/VER.md#aud-ver-02) |
+| **Floating point** | Name the rounding, contraction and nonfinite rules. Include a witness where tolerant comparison accepts a forbidden change. | [DSP-05](0d07bcd/DSP.md#aud-dsp-05), [JIT-05](0d07bcd/JIT.md#aud-jit-05) |
+| **Caller authority** | Test a well-formed request from an unauthorized caller and verify zero side effects. | [UI-01](0d07bcd/UI.md#aud-ui-01) |
+| **Accessible editing** | Walk through a nested editing error, repair and undo from the keyboard with focus and an accessible explanation. | [UI-05](0d07bcd/UI.md#aud-ui-05) |
+| **Lesson evidence** | Choose a failure case that teaches the intended skill, including accessibility and timing failures where relevant. | [EDIT-04](0d07bcd/EDIT.md#aud-edit-04) |
+| **Public CI** | Require actual results for the current revision. Build release artifacts from trusted inputs and reject substitutions from PR jobs. | [VER-01](0d07bcd/VER.md#aud-ver-01), [SEC-01](0d07bcd/SEC.md#aud-sec-01) |
+| **Publication** | Tie each listing to its expected example and test. Reject a swapped anchor or stale PDF. | [VER-03](0d07bcd/VER.md#aud-ver-03) |
+| **Resource limits** | Enforce budgets before decoding or compiling expensive graphs. Bound total expanded processing cost, including nested rate changes. | [SEC-04](0d07bcd/SEC.md#aud-sec-04) |
+| **Executable memory** | Test code memory protections, allowed symbols and denial of executable memory before the first native execution claim. | [SEC-05](0d07bcd/SEC.md#aud-sec-05) |
+| **Import procedure** | Retire the empty-repository instructions or check the archive against a trusted manifest before copying files. | [SEC-07](0d07bcd/SEC.md#aud-sec-07) |
+
+## Independent reports
+
+Each report includes assumptions, commands, checks, counterexamples, limits and proposed closure criteria. Source links refer to the reviewed commit. Each agent read all 18 files in a fresh context using the [common prompt and assigned lens](PROTOCOL.md). These are independent AI reviews of a documentation draft. The C++ newcomer review simulates a learner walkthrough. A human pilot, upstream source audit, feasibility experiments and implementation tests remain pending.
+
+| Lens | Verdict | High | Medium | Low |
+|---|---|---:|---:|---:|
+| [Rust](0d07bcd/RUST.md) | Revise | 1 | 4 | 0 |
+| [C++ newcomer](0d07bcd/CPP.md) | Revise | 1 | 5 | 0 |
+| [DSP and real-time audio](0d07bcd/DSP.md) | Revise | 3 | 2 | 0 |
+| [Catenae](0d07bcd/CAT.md) | Revise | 2 | 2 | 0 |
+| [Compiler](0d07bcd/JIT.md) | Revise | 4 | 3 | 0 |
+| [Frontend and systems](0d07bcd/UI.md) | Revise | 3 | 3 | 0 |
+| [Technical editing](0d07bcd/EDIT.md) | Revise | 2 | 3 | 0 |
+| [Verification](0d07bcd/VER.md) | Revise | 2 | 4 | 0 |
+| [Security and supply chain](0d07bcd/SEC.md) | Revise | 5 | 1 | 1 |
+
+## Finding log
+
+Every ID links to its evidence, proposed fix and closure test. All dispositions await the owner. Record rationale, affected scope, the resolution PR or commit and independent re-review evidence before closing a finding. High findings require resolution or explicit owner acceptance with rationale and mitigation. Open safety and licensing blockers prevent the affected claims or distribution.
 
 | ID | Lens | Severity | Finding / location | Status | Owner | Evidence / resolution |
 |---|---|---|---|---|---|---|
+| [AUD-RUST-01](0d07bcd/RUST.md#aud-rust-01) | Rust | High | Prove thread transfer of the actual foreign owner | Open | Unassigned | Pending |
+| [AUD-CPP-01](0d07bcd/CPP.md#aud-cpp-01) | C++ newcomer | High | Pilot assumes lessons scheduled after the pilot | Open | Unassigned | Pending |
+| [AUD-DSP-01](0d07bcd/DSP.md#aud-dsp-01) | DSP and real-time audio | High | Queue capacity does not bound work per callback | Open | Unassigned | Pending |
+| [AUD-DSP-02](0d07bcd/DSP.md#aud-dsp-02) | DSP and real-time audio | High | Offline kernel exercise can leak probe history into playback | Open | Unassigned | Pending |
+| [AUD-DSP-03](0d07bcd/DSP.md#aud-dsp-03) | DSP and real-time audio | High | A reference backend has no live admission rule | Open | Unassigned | Pending |
+| [AUD-CAT-01](0d07bcd/CAT.md#aud-cat-01) | Catenae | High | A serial smoke test can pass without verifying the recursive operators | Open | Unassigned | Pending |
+| [AUD-CAT-02](0d07bcd/CAT.md#aud-cat-02) | Catenae | High | F02 misses cross-handle state and workspace isolation | Open | Unassigned | Pending |
+| [AUD-JIT-01](0d07bcd/JIT.md#aud-jit-01) | Compiler | High | Prove which compiler and kernel ran | Open | Unassigned | Pending |
+| [AUD-JIT-02](0d07bcd/JIT.md#aud-jit-02) | Compiler | High | Link and initialize every reachable dependency before publication | Open | Unassigned | Pending |
+| [AUD-JIT-03](0d07bcd/JIT.md#aud-jit-03) | Compiler | High | State can outlive the code needed to destroy it | Open | Unassigned | Pending |
+| [AUD-JIT-04](0d07bcd/JIT.md#aud-jit-04) | Compiler | High | Cache hits need the same target and ABI checks as fresh code | Open | Unassigned | Pending |
+| [AUD-UI-01](0d07bcd/UI.md#aud-ui-01) | Frontend and systems | High | IPC validation leaves caller authority unspecified | Open | Unassigned | Pending |
+| [AUD-UI-02](0d07bcd/UI.md#aud-ui-02) | Frontend and systems | High | Revision checks stop at publication | Open | Unassigned | Pending |
+| [AUD-UI-03](0d07bcd/UI.md#aud-ui-03) | Frontend and systems | High | Round trips can erase hierarchy or exchange node identities | Open | Unassigned | Pending |
+| [AUD-EDIT-01](0d07bcd/EDIT.md#aud-edit-01) | Technical editing | High | Pilot assumes the prerequisite teaching it needs to evaluate | Open | Unassigned | Pending |
+| [AUD-EDIT-02](0d07bcd/EDIT.md#aud-edit-02) | Technical editing | High | Later volumes lack an independent release test | Open | Unassigned | Pending |
+| [AUD-VER-01](0d07bcd/VER.md#aud-ver-01) | Verification | High | A required check can finish before required jobs | Open | Unassigned | Pending |
+| [AUD-VER-02](0d07bcd/VER.md#aud-ver-02) | Verification | High | Fallback can masquerade as JIT execution | Open | Unassigned | Pending |
+| [AUD-SEC-01](0d07bcd/SEC.md#aud-sec-01) | Security and supply chain | High | Release jobs lack a trust boundary for PR outputs | Open | Unassigned | Pending |
+| [AUD-SEC-02](0d07bcd/SEC.md#aud-sec-02) | Security and supply chain | High | Local-only Catenae use lacks a release exclusion test | Open | Unassigned | Pending |
+| [AUD-SEC-03](0d07bcd/SEC.md#aud-sec-03) | Security and supply chain | High | The FFI handoff needs an explicit ownership and failure contract | Open | Unassigned | Pending |
+| [AUD-SEC-04](0d07bcd/SEC.md#aud-sec-04) | Security and supply chain | High | Graph limits do not specify when to bound expanded work | Open | Unassigned | Pending |
+| [AUD-SEC-05](0d07bcd/SEC.md#aud-sec-05) | Security and supply chain | High | Native execution policy is checked too late | Open | Unassigned | Pending |
+| [AUD-RUST-02](0d07bcd/RUST.md#aud-rust-02) | Rust | Medium | Narrow the C++ and Rust move comparison | Open | Unassigned | Pending |
+| [AUD-RUST-03](0d07bcd/RUST.md#aud-rust-03) | Rust | Medium | Reconcile iterator Item with the prescribed trait sequence | Open | Unassigned | Pending |
+| [AUD-RUST-04](0d07bcd/RUST.md#aud-rust-04) | Rust | Medium | Verify the embedded feature set independently | Open | Unassigned | Pending |
+| [AUD-RUST-05](0d07bcd/RUST.md#aud-rust-05) | Rust | Medium | Bind expected errors to the teaching site | Open | Unassigned | Pending |
+| [AUD-CPP-02](0d07bcd/CPP.md#aud-cpp-02) | C++ newcomer | Medium | Early labs depend on unnamed Rust features | Open | Unassigned | Pending |
+| [AUD-CPP-03](0d07bcd/CPP.md#aud-cpp-03) | C++ newcomer | Medium | The move analogy predicts the wrong operations | Open | Unassigned | Pending |
+| [AUD-CPP-04](0d07bcd/CPP.md#aud-cpp-04) | C++ newcomer | Medium | A workspace test can pass without the learner's edit | Open | Unassigned | Pending |
+| [AUD-CPP-05](0d07bcd/CPP.md#aud-cpp-05) | C++ newcomer | Medium | The first mixed-language build lacks a taught route | Open | Unassigned | Pending |
+| [AUD-CPP-06](0d07bcd/CPP.md#aud-cpp-06) | C++ newcomer | Medium | Editor and compiler exercises borrow later instruction | Open | Unassigned | Pending |
+| [AUD-DSP-04](0d07bcd/DSP.md#aud-dsp-04) | DSP and real-time audio | Medium | Latency and events lack a shared frame clock | Open | Unassigned | Pending |
+| [AUD-DSP-05](0d07bcd/DSP.md#aud-dsp-05) | DSP and real-time audio | Medium | A tolerance pass cannot establish strict arithmetic | Open | Unassigned | Pending |
+| [AUD-CAT-03](0d07bcd/CAT.md#aud-cat-03) | Catenae | Medium | The proposed text syntax loses chain grouping | Open | Unassigned | Pending |
+| [AUD-CAT-04](0d07bcd/CAT.md#aud-cat-04) | Catenae | Medium | Local-only scope leaves the supported build and release path ambiguous | Open | Unassigned | Pending |
+| [AUD-JIT-05](0d07bcd/JIT.md#aud-jit-05) | Compiler | Medium | Give strict optimization a falsifiable numerical contract | Open | Unassigned | Pending |
+| [AUD-JIT-06](0d07bcd/JIT.md#aud-jit-06) | Compiler | Medium | Make compilation failure outcomes observable | Open | Unassigned | Pending |
+| [AUD-JIT-07](0d07bcd/JIT.md#aud-jit-07) | Compiler | Medium | Clarify the first executable compiler labs | Open | Unassigned | Pending |
+| [AUD-UI-04](0d07bcd/UI.md#aud-ui-04) | Frontend and systems | Medium | A stalled renderer can escape both timing tests | Open | Unassigned | Pending |
+| [AUD-UI-05](0d07bcd/UI.md#aud-ui-05) | Frontend and systems | Medium | Keyboard coverage ends before nested editing | Open | Unassigned | Pending |
+| [AUD-UI-06](0d07bcd/UI.md#aud-ui-06) | Frontend and systems | Medium | No dependency check protects the standalone editor | Open | Unassigned | Pending |
+| [AUD-EDIT-03](0d07bcd/EDIT.md#aud-edit-03) | Technical editing | Medium | A tested solution can leave the exercise untested | Open | Unassigned | Pending |
+| [AUD-EDIT-04](0d07bcd/EDIT.md#aud-edit-04) | Technical editing | Medium | Uniform lesson requirements invite irrelevant failure demonstrations | Open | Unassigned | Pending |
+| [AUD-EDIT-05](0d07bcd/EDIT.md#aud-edit-05) | Technical editing | Medium | The frontend learning risk has no matching pilot | Open | Unassigned | Pending |
+| [AUD-VER-03](0d07bcd/VER.md#aud-ver-03) | Verification | Medium | A valid anchor can publish the wrong example | Open | Unassigned | Pending |
+| [AUD-VER-04](0d07bcd/VER.md#aud-ver-04) | Verification | Medium | The right diagnostic code can come from the wrong statement | Open | Unassigned | Pending |
+| [AUD-VER-05](0d07bcd/VER.md#aud-ver-05) | Verification | Medium | Shared graph preparation can invalidate the numerical oracle | Open | Unassigned | Pending |
+| [AUD-VER-06](0d07bcd/VER.md#aud-ver-06) | Verification | Medium | Hardware evidence lacks a defined observation window | Open | Unassigned | Pending |
+| [AUD-SEC-06](0d07bcd/SEC.md#aud-sec-06) | Security and supply chain | Medium | Retain-until-stop can grow without bound | Open | Unassigned | Pending |
+| [AUD-SEC-07](0d07bcd/SEC.md#aud-sec-07) | Security and supply chain | Low | ZIP import copies more than the reviewed files | Open | Unassigned | Pending |
 
 ## Baseline approval
-- [ ] All lenses reviewed or explicitly deferred by owner.
+
+- [x] All nine lenses reviewed at the cited commit.
 - [ ] Blocking findings resolved or affected scope removed.
 - [ ] Open risks and dispositions recorded.
 - [ ] ADRs and charter updated consistently.
-- [ ] Owner approves baseline; no automatic merge.
+- [ ] Owner approves baseline. Merge requires manual action.
