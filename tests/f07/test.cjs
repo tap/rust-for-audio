@@ -43,15 +43,22 @@ test("both associations, identical siblings, swap, undo and session identity", (
     assert.equal(model.undoCount, 0);
     assert.equal(print(model.root), text);
     assert.ok(nodes(model.root).every(n => !previous.includes(n.id)));
-    const pair = model.root.children.find(n => n.kind === "chain");
-    const session = print(model.root, true);
+    const original = structuredClone(model.root);
+    const expected = structuredClone(original);
+    const pair = expected.children.find(n => n.kind === "chain");
+    const [first, second] = pair.children;
+    pair.children = [second, first];
+    const session = print(original, true);
     send("swap", String(pair.id));
+    assert.deepEqual(model.root, expected);
     const swapped = print(model.root, true);
     assert.equal(print(model.root), text);
     assert.notEqual(swapped, session);
     send("undo");
+    assert.deepEqual(model.root, original);
     assert.equal(print(model.root, true), session);
     send("reload", swapped);
+    assert.deepEqual(model.root, expected);
     assert.equal(print(model.root, true), swapped);
   }
   rejected(() => send("reload", "schema1/registry1 #1:(#2:gain(0)|#2:gain(0))"), /duplicate/);
@@ -105,11 +112,13 @@ for (const stall of [1000, 2000]) {
   test("virtual display stall " + stall + " ms", () => {
     const cpu = process.cpuUsage();
     const { model, send } = fixture();
-    const p = probe(48000, 1, 1);
+    const p = probe(48000, model.revision, model.root.id);
     p.produce(0);
     p.render(0);
     p.produce(50);
-    const late = p.pull();
+    const beforeEdit = p.pull();
+    assert.equal(beforeEdit.samples.length, 256);
+    assert.equal(p.stats.bytes, beforeEdit.samples.byteLength);
     for (let ms = 100; ms <= stall; ms += 50) {
       p.produce(ms);
       assert.equal(p.pull(), undefined);
@@ -119,17 +128,34 @@ for (const stall of [1000, 2000]) {
     assert.equal(p.stats.dropped, stall / 50 - 2);
     const start = performance.now();
     send("edit", "4 drive(12)");
+    // As in submit() and tick(), rebind and issue a pull while the display is stalled.
+    p.bind(model.revision, model.root.id);
+    p.produce(stall);
+    const beforeRestart = p.pull();
     const delay = performance.now() - start;
     assert.equal(model.revision, 2);
-    p.restart(44100, stall);
     assert.equal(p.stats.cancelled, 1);
+    assert.equal(p.stats.count, 1);
+    assert.equal(p.stats.bytes, 1024);
+    assert.equal(beforeRestart.generation, model.revision);
+    assert.equal(beforeRestart.node, model.root.id);
+    assert.equal(beforeRestart.epoch, 1);
+    assert.equal(p.deliver(beforeEdit, stall), false);
+    assert.equal(p.plot, undefined);
+    p.restart(44100, stall);
+    assert.equal(p.stats.cancelled, 2);
     assert.equal(p.stats.count, 0);
     assert.equal(p.plot, undefined);
     p.produce(stall + 50);
     const current = p.pull();
-    assert.equal(p.deliver(late, stall + 51), false);
+    assert.equal(current.samples.length, 256);
+    assert.equal(p.deliver(beforeRestart, stall + 51), false);
+    assert.equal(p.deliver(beforeEdit, stall + 52), false);
     assert.equal(p.plot, undefined);
     assert.ok(p.deliver(current, stall + 55));
+    assert.equal(p.plot.generation, model.revision);
+    assert.equal(p.plot.node, model.root.id);
+    assert.equal(p.plot.port, "Out");
     assert.equal(p.plot.epoch, 2);
     assert.equal(p.plot.rate, 44100);
     assert.equal(p.plot.frame, 2205);

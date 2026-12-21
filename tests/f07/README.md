@@ -39,16 +39,16 @@ Same-page JavaScript can access model data. This object-identity check tests pol
 
 ## Recorded local replay
 
-Base `a5e848755f33fce17c04c23a710ebb4fd911a86e`. The two replay commands above passed. Seven model tests passed, including both parenthesizations, reordered identical siblings, transactional failures and both stalls. The Chromium smoke test reached the nested branch by keyboard, detected both ports in the error, repaired, undid with focus restored, stalled, changed rate, resumed and swapped by pointer. At 390 px the example initially needed horizontal scrolling. Stacking serial children vertically fixed it and the browser test now checks for overflow. Screenshots `/tmp/f07-smoke.png` and `/tmp/f07-mobile.png` were local inspection aids.
+Standalone browser replay after review of `5bf6d053ed0281131d17e2fb4a1d0ce752ab2c5b`. The two replay commands above passed. Seven model tests passed, including both parenthesizations, reordered identical siblings, transactional failures and both stalls. The Chromium smoke test reached the nested branch by keyboard, detected both ports in the error, repaired, undid with focus restored, stalled, swapped by pointer, changed rate and resumed. At 390 px the example initially needed horizontal scrolling. Stacking serial children vertically fixed it and the browser test now checks for overflow. Screenshots `/tmp/f07-smoke.png` and `/tmp/f07-mobile.png` were local inspection aids.
 
 | Virtual stall | Peak queued | Replaced snapshots | Process CPU | Edit wall time | Process peak RSS |
 | --- | --- | --- | --- | --- | --- |
-| 1,000 ms | 2 / 2,048 B | 18 | 12.025 ms | 0.180 ms | 34,256 KiB |
-| 2,000 ms | 2 / 2,048 B | 38 | 6.409 ms | 0.114 ms | 35,664 KiB |
+| 1,000 ms | 2 / 2,048 B | 18 | 7.015 ms | 0.266 ms | 34,384 KiB |
+| 2,000 ms | 2 / 2,048 B | 38 | 9.020 ms | 4.664 ms | 35,664 KiB |
 
-Both cases cancelled one pull, refused its late reply while a new one was outstanding and displayed a 44,100 Hz snapshot captured at frame 2,205. Recovery was at virtual time +55 ms after restart with data aged 5 ms. The timing of delivery was injected. CPU includes generation and checks in each case. RSS is cumulative across the test process. Neither measures peak allocations, IPC latency or a blocked webview. The UI stalls snapshot consumption only. The synthetic producer and consumer share one thread.
+Both cases cancelled one pull on edit and one on restart. While the current pull was outstanding, both old replies were rejected. The displayed snapshot identified generation 2, root node 1, Out, epoch 2, 44,100 Hz and frame 2,205. Edit time includes rebinding, producing a snapshot and issuing the next pull. Recovery was at virtual time +55 ms after restart with data aged 5 ms. The timing of delivery was injected. CPU includes generation and checks in each case. RSS is cumulative across the test process. Neither measures peak allocations, IPC latency or a blocked webview. The UI stalls snapshot consumption only. The synthetic producer and consumer share one thread.
 
-Additional Bash checks passed. The second command yielded `c697e6326248779b0dca1add022f1ccc1f0121b67f6f644d39743ea74c8f9b27`.
+Additional Bash checks passed. The second command yielded `c31a3deeaf229528141e26a3811101e7fdbc5b827be75a2278bff13eab601516`.
 
 ```bash
 for source in tests/f07/*.js tests/f07/*.cjs; do node --check "$source" || exit 1; done
@@ -56,3 +56,10 @@ sha256sum tests/f07/{model.js,probe.js,editor.js,index.html,style.css,test.cjs,b
 ```
 
 Keep F07 open. Replay with a pinned Tauri host and packaged caller matrix, measured memory and real renderer stalls. M5 still needs the reference engine, audio load, independent assistive technology and learner trials, file and recording doubles and the remaining V15 cases. No Rust, listing, native, release or hosted CI checks apply to this isolated JS experiment. Playwright reports Apache-2.0. Node and Chromium include third-party components with separate notices. No tool binaries or sources are included here.
+
+### Review follow-up pending independent replay
+
+- **AUD-F07-UI-01** Chromium pasted only 1,024 characters of `"gain(0)".padEnd(1024) + "!"` with the original field limit. After removing the limit the same clipboard test preserved all 1,025 characters, rejected the import and verified the prior revision and undo.
+- **AUD-F07-UI-02** Both stall tests now bind to the edited revision and issue another pull before reopening. The browser interaction checks both cancellations while stalled.
+- **AUD-F07-UI-03** Queue accounting now sums actual sample buffer byte lengths. In a temporary copy of the fixture, replacing `Float32Array(256)` with `Float32Array(512)` reported 4,096 bytes for one pending and one latest snapshot. Both stall tests failed on sample length.
+- **AUD-F07-UI-04** Both chain groupings check the entire tree against a precomputed exchange of the original child objects, including after session reload. In a separate temporary copy, assigning ID 999999 to the first child after a chain swap failed the identity test. The title now covers mono imports too.

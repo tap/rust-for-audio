@@ -60,7 +60,8 @@ function probe(rate, generation, node, start = 0) {
     get plot() { return plot; },
     get stats() {
       const count = Number(!!pending) + Number(!!latest);
-      return { count, bytes: count * 1024, dropped, cancelled, epoch, rate };
+      const bytes = (pending?.samples.byteLength ?? 0) + (latest?.samples.byteLength ?? 0);
+      return { count, bytes, dropped, cancelled, epoch, rate };
     },
   };
 }
