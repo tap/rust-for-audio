@@ -41,6 +41,12 @@ enum Failure {
     Exhausted,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Rejection {
+    Request(Revision, Failure),
+    RevisionExhausted, // no ID to assign, and no earlier job to blame
+}
+
 // Each component reports its actual Rust destruction. Only worker cleanup may
 // append to this log. No code is loaded or unloaded by this experiment.
 type Log = Rc<RefCell<Vec<(Revision, &'static str)>>>;
@@ -79,7 +85,7 @@ struct Model {
     epoch: u8,
     revision: u8,
     desired: Option<Revision>,
-    failure: Option<(Revision, Failure)>,
+    failure: Option<Rejection>,
     closed: bool,
     in_call: bool,
     building: Vec<Owner>,
@@ -115,7 +121,12 @@ impl Model {
         if self.closed {
             return Err(Failure::Closed);
         }
-        self.revision = self.revision.checked_add(1).ok_or(Failure::Exhausted)?;
+        let Some(next) = self.revision.checked_add(1) else {
+            self.desired = None;
+            self.failure = Some(Rejection::RevisionExhausted);
+            return Err(Failure::Exhausted);
+        };
+        self.revision = next;
         let id = (self.epoch, self.revision);
         self.desired = Some(id);
         self.failure = None;
@@ -130,7 +141,7 @@ impl Model {
             None
         };
         if let Some(error) = error {
-            self.failure = Some((id, error));
+            self.failure = Some(Rejection::Request(id, error));
             return Err(error);
         }
         let token = |name| Token(id, name, self.log.clone());
@@ -173,7 +184,7 @@ impl Model {
         let mut owner = self.building.swap_remove(index);
         if !current || !success {
             if current {
-                self.failure = Some((id, Failure::Preparation));
+                self.failure = Some(Rejection::Request(id, Failure::Preparation));
             }
             self.destroy(owner);
         } else {

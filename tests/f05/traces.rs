@@ -72,11 +72,14 @@ fn cold_and_active_failures_do_not_publish() {
     for playing in [false, true] {
         let a = m.audible();
         assert_eq!(m.request(f32::NAN, 20, Reset), Err(Failure::Validation));
-        assert_eq!(m.failure, Some(((0, m.revision), Failure::Validation)));
+        assert_eq!(
+            m.failure,
+            Some(Rejection::Request((0, m.revision), Failure::Validation))
+        );
         assert_eq!(m.block(0.5), playing.then_some(0.0));
         let b = m.request(0.5, 20, Reset).unwrap();
         assert!(m.finish(b, Fail));
-        assert_eq!(m.failure, Some((b, Failure::Preparation)));
+        assert_eq!(m.failure, Some(Rejection::Request(b, Failure::Preparation)));
         assert_eq!(m.block(0.0), playing.then_some(0.25));
         assert_eq!(m.audible(), a);
         if !playing {
@@ -102,6 +105,39 @@ fn delayed_job_cannot_replace_latest_or_overwrite_its_status() {
             (m.desired, m.audible(), m.failure),
             (Some(c), Some(c), None)
         );
+        assert!(m.stop());
+    }
+}
+
+#[test]
+fn revision_exhaustion_supersedes_building_and_pending_work() {
+    for published in [false, true] {
+        let mut m = Model::playing();
+        for _ in 0..253 {
+            assert_eq!(m.request(f32::NAN, 20, Reset), Err(Failure::Validation));
+        }
+        let b = m.request(0.5, 20, Reset).unwrap();
+        assert_eq!(b, (0, u8::MAX));
+        if published {
+            assert!(m.finish(b, ResetAfterProbe));
+        }
+        assert_eq!(m.request(0.25, 20, Reset), Err(Failure::Exhausted));
+        if !published {
+            assert!(m.finish(b, ResetAfterProbe));
+        }
+        assert_eq!(m.block(-0.5), Some(0.0));
+        assert_eq!(m.audible(), Some((0, 1)));
+        assert_eq!(m.block(0.0), Some(0.25));
+        assert_eq!(m.block(0.0), Some(-0.5));
+        assert_eq!(m.ack, published.then_some(Reply::Stale(b)));
+        assert_eq!(m.desired, None);
+        assert_eq!(m.failure, Some(Rejection::RevisionExhausted));
+        assert_eq!(m.admitted, [(0, 1), b]);
+        m.restart().unwrap();
+        assert_eq!(m.failure, None);
+        assert_eq!(m.prepare(0.25, Reset), (1, 1));
+        assert_eq!(m.block(0.0), Some(0.0));
+        assert_eq!(m.audible(), Some((1, 1)));
         assert!(m.stop());
     }
 }
@@ -157,7 +193,8 @@ fn full_reply_or_retirement_slot_defers_without_losing_ownership() {
 #[test]
 fn fade_reserves_both_slots_until_last_use_even_with_another_job() {
     let mut m = Model::playing();
-    m.block(0.0);
+    // A would emit 0.5 on the second fade frame. B must emit zero.
+    assert_eq!(m.block(0.5), Some(0.0));
     let b = m.prepare(0.5, Fade);
     assert_eq!(m.block(0.5), Some(0.125));
     assert!(m.ack.is_none() && m.retired.is_none());
