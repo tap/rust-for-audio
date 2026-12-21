@@ -173,3 +173,25 @@ class PublishingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected or missing assets"):
                 proof.verify_assets()
             planted.unlink()
+
+    def test_second_borrow_edit(self):
+        for path, rhs in [(MOVED, "samples"), (BORROWED, "&samples")]:
+            self.change(path, "\n}", f"\n    let samples = 1; let _other = {rhs};\n}}")
+        with self.assertRaisesRegex(ValueError, "reviewed vector"):
+            proof.check_diagnostic(MOVED)
+        with self.assertRaisesRegex(ValueError, "shared borrow"):
+            proof.check_repair()
+
+    def test_namesake_in_integration_target(self):
+        other = GAIN.parents[1] / "tests/other.rs"
+        other.parent.mkdir()
+        other.write_text("mod tests { #[test] fn " + proof.LISTINGS[0][4] + "() {} }\n")
+        self.change(GAIN, "#[cfg(test)]", "#[cfg(all(test, debug_assertions))]")
+        with self.assertRaisesRegex(ValueError, "skipped in release"):
+            proof.check_gain()
+
+    def test_box_instead_of_vector(self):
+        for path in (MOVED, BORROWED):
+            self.change(path, "= vec![0.5_f32, -0.5]", "=Box::new([0.5,-0.5])")
+        with self.assertRaisesRegex(ValueError, "reviewed vector"):
+            proof.check_diagnostic(MOVED)

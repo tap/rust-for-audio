@@ -105,6 +105,11 @@ def check_diagnostic(path):
                 "G2: wrong cause or teaching span")
 
     check_span(error, path, len(start))
+    # This fixed teaching pair is reviewed as text, including the Vec type.
+    # Refresh this digest and the relative spans together after editorial review.
+    require(hashlib.sha256(excerpt).hexdigest() ==
+            "42b65316f40e8515256e1abfcf10a17ee45b4801ba5ac97db6fba1c381b88888",
+            "G2: unexpected change to reviewed vector example")
     with tempfile.TemporaryDirectory() as work:
         standalone = Path(work) / "excerpt.rs"
         standalone.write_bytes(excerpt)
@@ -114,7 +119,7 @@ def check_diagnostic(path):
 def check_gain():
     name = "tests::" + LISTINGS[0][4]
     for profile, flags in (("debug", []), ("release", ["--release"])):
-        test = [*COMMANDS["G1"].splitlines()[1].split(), *flags]
+        test = [*COMMANDS["G1"].splitlines()[1].split(), "--bin", "gain", *flags]
         result = run(*test, "--", "--exact", name)
         require(f"test {name} ... ok" in result.splitlines(),
                 f"G1: missing target test or skipped in {profile}")
@@ -133,10 +138,13 @@ def check_repair():
                         "--out-dir", work], check=True, capture_output=True)
         repaired = run(Path(work) / "borrowed")
     require(repaired.splitlines() == [LISTINGS[2][4]] * 2, "G3: repair changed the data")
-    moved = Path(LISTINGS[1][2]).read_text().replace("ANCHOR: moved", "ANCHOR: borrowed")
-    moved = moved.replace("ANCHOR_END: moved", "ANCHOR_END: borrowed")
-    require(moved.count("let next = samples;") == 1 and
-            Path(LISTINGS[2][2]).read_text() == moved.replace("= samples;", "= &samples;"),
+    # Offset 66 is the checked move span in G2. Compare bytes, changing
+    # only the surrounding marker names and this single code position.
+    moved = Path(LISTINGS[1][2]).read_bytes()
+    body = moved.removeprefix(b"// ANCHOR: moved\n").removesuffix(b"// ANCHOR_END: moved\n")
+    expected = (b"// ANCHOR: borrowed\n" + body[:66] + b"&" + body[66:]
+                + b"// ANCHOR_END: borrowed\n")
+    require(body[66:73] == b"samples" and Path(LISTINGS[2][2]).read_bytes() == expected,
             "G3: expected only the shared borrow edit")
 
 
