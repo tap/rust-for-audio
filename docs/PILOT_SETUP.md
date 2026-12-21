@@ -1,6 +1,6 @@
 # Start the M2 pilot
 
-Use this companion **before Entry A** in a fresh checkout. The original guide assumes x86-64 Linux. The Mac and Windows Subsystem for Linux (WSL) routes are preparation options pending replay. WSL runs Linux tools. Native Windows is outside this pilot. No audio device is needed.
+Use this companion **before Entry A** in a fresh checkout. The original guide assumes x86-64 Linux. The owner [reported successful trials](audits/AUDIT_REGISTER.md#m2-human-trial-update) on macOS and Windows via Windows Subsystem for Linux (WSL). The specific setup commands here still need direct replay on those platforms. WSL runs Linux tools. Native Windows is outside this pilot. No audio device is needed.
 
 ## Choose one terminal
 
