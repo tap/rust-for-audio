@@ -134,8 +134,8 @@ include missing load-buffering executions. Counts describe explored runs on
 this pin, without probabilities or a proof for all hardware. The model covers
 one swap and a credit check. It omits cancellation, shutdown, repeated slot
 reuse and actual destruction. See the separate [threaded traces](../THREADS.md)
-for synthetic ownership tests. The earlier independent review predates
-this experiment.
+for synthetic ownership tests. See the [separate model
+review](../../../docs/audits/experiments/ordering.md).
 
 V09/V10 still require independent review and actual owner evidence. Miri
 was unavailable on the pin (`rustup which cargo-miri`). No native sanitizer
