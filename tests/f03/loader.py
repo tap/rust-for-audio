@@ -32,8 +32,7 @@ def identity(path):
     return str(path), stat.st_dev, stat.st_ino
 
 
-def expected(root):
-    records = inventory(root)
+def expected(root, records):
     check_pin(records)
     staged = root.parent / "x86_64-linux-gnu"
     if staged.resolve(strict=True) != staged:
@@ -105,7 +104,56 @@ def capture(files):
     return lines
 
 
+def rejected(reason, function, *args):
+    try:
+        function(*args)
+    except ValueError as error:
+        if str(error) == reason:
+            return
+        raise
+    raise RuntimeError(f"accepted control: {reason}")
+
+
+def controls(records, files, lines):
+    # Edit evidence only, preserving all other fields in each case.
+    name = "liblzma.so.5"
+    path = str(HOST / records[name]["file"])
+    altered = dict(records)
+    altered[name] = dict(records[name], sha256="0" * 64)
+    rejected("candidate inventory", check_pin, altered)
+    i = next(i for i, line in enumerate(lines)
+             if line.endswith(path) and "x" in line.split()[1])
+    fields = lines[i].split(maxsplit=5)
+    for index, replacement, reason in (
+        (5, "/unexpected/" + records[name]["file"], "unexpected file"),
+        (4, str(int(fields[4]) + 1), "unexpected file"),
+        (3, "01:00" if fields[3] != "01:00" else "02:00", "unexpected file"),
+        (1, "rwxp", "writable executable"),
+    ):
+        changed = fields.copy()
+        changed[index] = replacement
+        rejected(reason, check_maps, lines[:i] + [" ".join(changed)] + lines[i + 1:], files)
+    rejected("missing executable", check_maps,
+             [line for line in lines if not line.endswith(path)], files)
+    rejected("unknown executable", check_maps, lines + ["0-1000 r-xp 0 00:00 0"], files)
+
+    # A second process uses the unchanged trusted build and libraries.
+    # Demand the wrong path for a transitive dependency. The parent must
+    # refuse the actual mapping, kill the stopped child and reap it.
+    wrong = {(p if p != path else "/unexpected/" + records[name]["file"], d, i)
+             for p, d, i in files}
+    rejected("unexpected file", capture, wrong)
+    try:
+        os.waitpid(-1, os.WNOHANG)
+    except ChildProcessError:
+        return
+    raise RuntimeError("unreaped child")
+
+
 if __name__ == "__main__":
-    files = expected(Path(sys.argv[1]))
+    root = Path(sys.argv[1])
+    records = inventory(root)
+    files = expected(root, records)
     lines = capture(files)
-    print("F03 loader sample matched 17 libraries and the worker")
+    controls(records, files, lines)
+    print("F03 loader sample matched 17 libraries and the worker, 8 controls rejected")
