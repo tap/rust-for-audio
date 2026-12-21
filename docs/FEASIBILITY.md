@@ -16,6 +16,8 @@ Map each supported primitive and recursive form to pinned source lines and an in
 
 Use unequal branch responses, tagged channel impulses, events either side of a block boundary, mixed rates, remainder and continuation. A swapped route or dropped remainder must fail. Compare partitions only where invariant. Otherwise replay each schedule against its own trace. Require a native fixture per claimed form before enabling it in the editor or generator. Label unsupported models and reject their native export.
 
+See the [F01 local experiment](../tests/f01/README.md) for the candidate pin, measured subset, replay and remaining permission gates.
+
 ## F02 — Native bridge
 
 Use a pinned stateful chain such as gain and delay if supported. Review each ABI entry independently against the pin. Document buffer lengths and units, alignment, initialization, overlap, retained pointers, ownership and scratch lifetime, partial construction, status and output on failure, panic and exception containment. Record permitted creation, processing, reset and destruction threads. Distinguish transfer from sharing, including automatically inferred traits.
