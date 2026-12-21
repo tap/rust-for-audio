@@ -38,14 +38,9 @@ PINS
     sha256sum "$here/limits.py" "$(command -v python)"
     env -i "$(command -v python)" -ISB "$here/limits.py"
 elif [[ ${TRACE:-0} == 1 ]]; then
-    env -i PATH=/usr/bin:/bin strace -qq -f -o calls -E LD_LIBRARY_PATH="$work" \
+    env -i PATH=/usr/bin:/bin strace -q -f -xx -s 8192 -o calls -E LD_LIBRARY_PATH="$work" \
         -e trace=%process,%file,mmap,mprotect,pkey_mprotect,memfd_create,write ./probe
-    awk '
-      /write\(1, "F03 begin/ { start++ }
-      start && /(execve(at)?|clone3?|fork|open(at2?)?|creat|memfd_create)\(|PROT_EXEC/ { print; bad++ }
-      END { if (start != 1 || bad) exit 1 }
-    ' calls
-    echo "F03 trace checks passed"
+    env -i "$(command -v python)" -ISB "$here/trace_check.py" <calls
 else
     env -i LD_LIBRARY_PATH="$work" ./probe
 fi
