@@ -99,12 +99,37 @@ sed 's/Gain{\.5f, 0}/Gain{.25f, 0}/g' bridge.cpp > changed.cpp
 g++ "${flags[@]}" -c changed.cpp -o changed.o
 ar rcs libwrong.a changed.o trap.o
 "${rust[@]}" -L native=. -l static=wrong "${rust_libraries[@]}" -o wrong
-status=0
-./wrong > wrong.log 2>&1 || status=$?
-test "$status" = 101
-grep -q 'assertion .* failed' wrong.log
-if "$sanitize"; then
-    if grep -Eq 'Sanitizer|runtime error:' wrong.log; then exit 1; fi
-    sha256sum bridge.o trap.o libf02.a wrong
-fi
+# An unrelated Rust panic can also return 101. Require the first +1/2
+# impulse comparison in isolated(), with the mutated and predicted samples.
+run_assertion() {
+    local status=0
+    "./$1" > "$1.log" 2>&1 || status=$?
+    test "$status" = 101
+    grep -Fxq 'assertion `left == right` failed' "$1.log"
+    if grep -Eq 'Sanitizer|runtime error:' "$1.log"; then exit 1; fi
+}
+
+gain_mismatch() {
+    grep -Fq 'panicked at owner.rs:106:5:' "$1" &&
+        grep -Fxq '  left: [0.0, 0.0, 0.125]' "$1" &&
+        grep -Fxq ' right: [0.0, 0.0, 0.25]' "$1"
+}
+
+run_assertion wrong
+gain_mismatch wrong.log
 echo 'Wrong native gain rejected'
+
+# In the private copy, break an earlier count assertion with the same
+# quarter-gain archive. Verify the fault and reject it as gain evidence.
+sed -i '170s/\[0, 0, 0\]/[1, 0, 0]/' owner.rs
+"${rust[@]}" -L native=. -l static=wrong "${rust_libraries[@]}" -o unrelated
+run_assertion unrelated
+grep -Fq 'panicked at owner.rs:170:5:' unrelated.log
+grep -Fxq '  left: [0, 0, 0]' unrelated.log
+grep -Fxq ' right: [1, 0, 0]' unrelated.log
+if gain_mismatch unrelated.log; then exit 1; fi
+echo 'Unrelated assertion rejected as gain evidence'
+sha256sum wrong unrelated
+if "$sanitize"; then
+    sha256sum bridge.o trap.o libf02.a
+fi
