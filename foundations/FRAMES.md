@@ -3,7 +3,8 @@
 Continue [I.01–04](README.md) in the **same** `tone` directory, Bash
 session and Rust 1.88.0 toolchain. Use your working I.04 project. Check
 that `pwd` ends in `/tone` and `echo "$PACKET"` points to this packet.
-Keep your manifest and lockfile. Each `cp` below replaces the entry point.
+Keep your manifest and lockfile. Each copy to `src/main.rs` replaces the entry point.
+At I.07 also add `src/writer.rs`.
 Save your working edits separately before moving on. Stop on unexpected
 errors. Keep the answers closed until you have recorded your predictions.
 
