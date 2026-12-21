@@ -159,6 +159,22 @@ class PublishingTests(unittest.TestCase):
         article.img.find_next("p").decompose()
         self.bad_pdf(article, "missing PDF peak caption")
 
+    def test_hidden_or_scaled_plot_keeps_embedded_dimensions(self):
+        for style in ("opacity:0", "transform:scale(0.25)", "transform:scaleY(-1)"):
+            with self.subTest(style=style):
+                article = self.article()
+                article.img["style"] = style
+                self.bad_pdf(article, "G1: input and half-gain traces")
+
+    def test_wrong_output_curve_with_correct_caption(self):
+        # Preserve both trace colors and all original page text.
+        proof.SITE.mkdir()
+        frames = [0, .5, 1, .5, 0, -.5, -1, -.5, 0]
+        proof.plot(frames, [x * .25 for x in frames])
+        article = self.article()
+        article.img["src"] = (proof.SITE / "gain.png").resolve().as_uri()
+        self.bad_pdf(article, "G1: input and half-gain traces")
+
     def test_before_build_and_before_recording(self):
         for suffix in ("so", "txt"):
             marker = proof.BOOK / f"src/__pycache__/local-only.{suffix}"
