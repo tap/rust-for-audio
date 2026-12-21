@@ -1,0 +1,11 @@
+[package]
+name = "f05-ordering"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dev-dependencies]
+loom = "=0.7.2"
+
+[workspace]
