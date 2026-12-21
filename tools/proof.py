@@ -1,5 +1,6 @@
 """Build and verify the F08 experiment from the repository root."""
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
+import numpy as np
+from PIL import Image
 from bs4 import BeautifulSoup
 from matplotlib.figure import Figure
 from weasyprint import HTML
@@ -174,6 +177,36 @@ def plot(frames, processed):
     figure.savefig(SITE / "gain.png", dpi=180)
 
 
+def check_visible_traces(path):
+    # Check page pixels after compositing, not just the embedded PNG. This
+    # geometry belongs to the reviewed A4 stylesheet and nine-frame G1 plot.
+    raster = subprocess.check_output([
+        "pdftoppm", "-singlefile", "-scale-to", "1630", "-png", str(path)])
+    with Image.open(io.BytesIO(raster)) as page:
+        require(page.size == (1153, 1630) and page.mode == "RGB", "G1: unexpected PDF raster")
+        pixels = np.asarray(page)
+
+    # Search for ONE baseline to tolerate vertical shifts in the preceding text.
+    # At this scale x advances 96.5 px per frame and full scale spans 107 px
+    # from zero. The traces share their zero crossings, so check frames where
+    # both are individually visible. Allow for resampling and antialiasing.
+    def marker(x, y, color):
+        patch = pixels[y-6:y+7, x-6:x+7].astype(np.int16)
+        matches = np.all(np.abs(patch - color) <= 16, axis=2)
+        return np.count_nonzero(matches) >= 24
+
+    def visible(zero):
+        for frame, level in ((2, 1), (6, -1), (1, .5), (3, .5), (5, -.5), (7, -.5)):
+            x = round(229 + 96.5 * frame)
+            if not (marker(x, zero - round(107 * level), (68, 86, 117)) and
+                    marker(x, zero - round(53.5 * level), (5, 132, 115))):
+                return False
+        return True
+
+    require(any(visible(zero) for zero in range(790, 1041, 2)),
+            "G1: input and half-gain traces must be visible in the PDF")
+
+
 def check_pdf(path, sources):
     pages = run("pdftotext", "-layout", path, "-").strip().split("\f")
     require(len(pages) == 2, "expected two proof pages")
@@ -181,6 +214,7 @@ def check_pdf(path, sources):
     images = run("pdfimages", "-list", path)
     require(re.search(r"^\s*1\s+\d+\s+image\s+1332\s+423\b", images, re.M),
             "G1: missing PDF plot")
+    check_visible_traces(path)
     for page, keys in zip(pages, (["G1"], ["G2", "G3"])):
         # This print stylesheet indents only code. Compare every indented
         # line under its own heading, including the terminal commands.

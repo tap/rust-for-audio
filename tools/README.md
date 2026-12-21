@@ -24,13 +24,37 @@ python -m http.server 8000 --bind 127.0.0.1 --directory target/f08/html
 
 Open [the example](http://127.0.0.1:8000/gain.html) and compare with `target/f08/gain.pdf`. Retain the build's `evidence.json`, `samples.json` and `diagnostic.jsonl` locally. Discard results after any failure. The scripts and manifest are specific to these paths and one target.
 
+## V16 · Is the half-gain trace visible in the finished PDF?
+
+An embedded image with the right dimensions can still be hidden.
+[The page check](proof.py) renders the first A4 page with Poppler
+`pdftoppm` at 1,630 pixels high. On a single shared baseline it looks
+for both trace colors at the six nonzero frames. Each 13 × 13 window
+needs at least 24 pixels within 16 levels per RGB channel. The window
+allows for antialiasing. Searching vertically accommodates small shifts
+in preceding text. Changing the stylesheet, palette, sample or page
+size calls for fresh inspection and calibration.
+
+2026-12-21 UTC, `ba9e28a`, Linux x86-64, CPython 3.12.14, WeasyPrint
+66.0, NumPy 2.5.5, Pillow 13.0.0 and Poppler 26.05.0. The proof and
+all 25 tests above passed. The [controls](test_proof.py) rejected an
+invisible, quarter-size or reflected plot and five substituted gains
+with the correct caption. Both pages rendered at 815 pixels high
+matched the visually inspected pages. The input and output peaks,
+legend, code and commands were legible. See the [independent
+review](../docs/audits/experiments/publishing.md).
+
+This samples markers only. It can miss small changes, damaged lines
+between markers or obstructed labels. Keep exact sample comparisons,
+manual page review and separate accessibility checks.
+
 ## Revisions for [audit #7](https://github.com/tap/rust-for-audio/pull/7)
 
 Run the full replay above, including the negative controls. The data below under **Original observations** describe the pre-review build. Use the revised candidate's `target/f08/evidence.json` for its own hashes. The audit register tracks re-review by commit.
 
 - **G1** requires the exact named regression to execute successfully in the gain binary test target in both profiles. A namesake integration test cannot substitute. Check both binaries against the complete trace. Omission, ignore and wrong release-only output have distinct controls.
 - **G2** uses the entire standalone fixture without hidden setup. Verify the moved binding, move and final read by their byte ranges relative to the anchor, with the pinned diagnostic in both compilations. The SHA-256 of the reviewed G2 excerpt includes the trailing newline. Refresh it only with review of the fixture and spans. Reject a changed type, a partial move and a same-coordinate error in setup. **G3** must insert the single shared borrow. A clone, including shadowing after the borrow, fails.
-- Compare reviewed shell commands against the source, HTML and printed text. Execute only the reviewed argument lists. The proof uses Poppler layout extraction with this specific stylesheet. Only code has a left indent. Each heading owns its entire set of indented lines, including commands. Ignore empty lines, trailing presentation spaces and common indentation. Reject swaps, repeats, extra lines and a missing caption or image. The image check covers page and pixel dimensions. Visual review remains necessary.
+- Compare reviewed shell commands against the source, HTML and printed text. Execute only the reviewed argument lists. The proof uses Poppler layout extraction with this specific stylesheet. Only code has a left indent. Each heading owns its entire set of indented lines, including commands. Ignore empty lines, trailing presentation spaces and common indentation. Reject swaps, repeats, extra lines and a missing caption or image. The original image check covered page and pixel dimensions. Visual review remains necessary.
 - Stage only the seven reviewed book and listing files for mdBook. Reject links in those paths. Compare generated HTML assets with [the expected paths](html-assets.txt) before recording hashes. Test both ignored pre-build inputs and unexpected outputs introduced before recording, as well as later substitutions. This limits the paths crossing the boundary. It cannot authorize the content of approved paths or authenticate the builder.
 
 ## Original observations
