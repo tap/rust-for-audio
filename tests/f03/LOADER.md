@@ -75,7 +75,7 @@ on `36980427c5b1ce0668808f87d10b9e02368d22f5`. Local setup sourced
 inventory and limits replays. All seven statuses matched. The worker
 and all 17 libraries matched. Both transcript checks passed with peak
 RSS 61,176 KiB. All eight controls were rejected for their intended
-reasons. After the second rejection the parent found no remaining child.
+reasons. After rejecting the second child the parent found no remaining child.
 The earlier build at `49b888b` matched the same set with peak RSS
 61,888 KiB before the controls were added.
 
