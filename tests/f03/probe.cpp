@@ -94,10 +94,15 @@ Limit checkBytes(size_t code, size_t include, Padding extra) {
     return Limit::ok;
 }
 
+struct FileSizes {
+    size_t source, header;
+};
+
 unsigned frontendStarts = 0;
 
 std::unique_ptr<Module> compile(Trial trial, const std::string &path, LLVMContext &context,
-                                Padding extra = {}, Limit expectedLimit = Limit::ok) {
+                                Padding extra = {}, Limit expectedLimit = Limit::ok,
+                                const FileSizes *expectedSizes = nullptr) {
     auto code = source(trial);
     const bool withHeader = trial != Trial::missingHeader;
     require(withHeader || !extra.header, "padding absent header");
@@ -113,6 +118,14 @@ std::unique_ptr<Module> compile(Trial trial, const std::string &path, LLVMContex
         std::string contents(header);
         contents.append(extra.header, ' ');
         require(fs->addFile("/fixture/stage.h", 0, MemoryBuffer::getMemBufferCopy(contents)), "header");
+    }
+
+    // Whitespace does not affect IR. Check what Clang will actually read.
+    if (expectedSizes) {
+        auto unit = fs->getBufferForFile(path);
+        auto stage = fs->getBufferForFile("/fixture/stage.h");
+        require(unit && (*unit)->getBufferSize() == expectedSizes->source, "source buffer length");
+        require(stage && (*stage)->getBufferSize() == expectedSizes->header, "header buffer length");
     }
 
     Diagnostics diagnostics;
@@ -204,10 +217,10 @@ void testLimits() {
     // The original gain-first fixture has 88 source bytes and 237 header bytes.
     constexpr auto max = std::numeric_limits<size_t>::max();
     const std::string path = "/fixture/boundary.cpp";
-    auto check = [&](Padding extra, Limit expected) {
+    auto check = [&](Padding extra, Limit expected, FileSizes sizes = {}) {
         LLVMContext context;
         const auto before = frontendStarts;
-        auto module = compile(Trial::gainFirst, path, context, extra, expected);
+        auto module = compile(Trial::gainFirst, path, context, extra, expected, &sizes);
         if (expected != Limit::ok) {
             require(!module && frontendStarts == before, "rejected input reached Clang");
             return;
@@ -216,11 +229,11 @@ void testLimits() {
         optimize(*module);
         require(inspect(*module, path, true) == Check::accepted, "boundary operations");
     };
-    check({40, 0}, Limit::ok);       // 128 + 237
+    check({40, 0}, Limit::ok, {128, 237});
     check({41, 0}, Limit::source);
-    check({0, 19}, Limit::ok);       // 88 + 256
+    check({0, 19}, Limit::ok, {88, 256});
     check({0, 20}, Limit::header);
-    check({32, 11}, Limit::ok);      // 120 + 248
+    check({32, 11}, Limit::ok, {120, 248});
     check({32, 12}, Limit::total);
     check({max, 0}, Limit::overflow);
     check({0, max}, Limit::overflow);
