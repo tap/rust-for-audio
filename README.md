@@ -15,6 +15,8 @@ Read the [charter](docs/CHARTER.md), [curriculum](docs/CURRICULUM.md), [pedagogy
 
 The existing condensed tutorial was a proof of concept, not a verified manuscript. This RFC proposes its replacement; it does not claim working examples or integrations.
 
+Starting the M2 reader trial? See [pilot setup for macOS, Windows via WSL and Linux](docs/PILOT_SETUP.md).
+
 ## Review status
 
 The [audit register](docs/audits/AUDIT_REGISTER.md) tracks the nine reviews and proposed revisions. The [roadmap](docs/ROADMAP.md#dependencies-and-scope) defines which evidence each milestone needs. The owner decides whether to accept the baseline. Implementation and feasibility experiments require separate authorization.
