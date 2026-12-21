@@ -13,13 +13,13 @@ sha256sum tests/f04/{preflight,reference}.py
 python -ISB tests/f04/preflight.py
 ```
 
-Expect three passing tests, 23 target denials and the offline result below. An unexpected denial reason, accepted negative control, missing source, mismatched pin or failed launch fails the run. Restore the original files and pinned environment before retesting. The archive exists only in memory. Temporary installations are removed on exit.
+Expect three passing tests, 26 target denials and the offline result below. An unexpected denial reason, accepted negative control, missing source, mismatched reference or ZIP digest, or failed launch fails the run. Only the reference source and complete ZIP digests are enforced by the package tests. Compare the printed preflight script, interpreter and optional native input digests manually with the table below. The survey and `sha256sum` commands only report these observations. Restore the original files and recorded environment before retesting. The archive exists only in memory. Temporary installations are removed on exit.
 
 ## Target hypothesis and observations
 
 The proposed F03 fixture uses C linkage for a scalar binary32 `process(float)` returning one float. Require the x86_64-unknown-linux-gnu target, System V calling convention, ELF64 little endian, eight-byte pointers and longs, baseline x86-64 features and strict rounding. Treat every actual target as excluded pending review. Keep an active graph unchanged, or stay stopped with offline rendering available. Live continuity is untested here.
 
-On 2026-12-21 UTC, baseline `a5e848755f33fce17c04c23a710ebb4fd911a86e` with the content pins below, Debian 13, Linux 6.18.64, glibc 2.41, the running Python ELF identified little-endian class 2, machine 62. Native pointer and long were eight bytes, pages 4,096 bytes. Every reported CPU flag set included fxsr, sse and sse2. The Rust 1.88.0 host triple and default target features agreed (`rustc -vV`, `rustc --print cfg`). This measures the host only. Check the actual module layout, instructions, calling convention, per-thread floating-point environment and generated code before assigning native credit.
+On 2026-12-21 UTC, baseline `a5e848755f33fce17c04c23a710ebb4fd911a86e` with the file digests below, Debian 13, Linux 6.18.64, glibc 2.41, the running Python ELF identified little-endian class 2, machine 62. Native pointer and long were eight bytes, pages 4,096 bytes. Every reported CPU flag set included fxsr, sse and sse2. The Rust 1.88.0 host triple and default target features agreed (`rustc -vV`, `rustc --print cfg`). This measures the host only. Check the actual module layout, instructions, calling convention, per-thread floating-point environment and generated code before assigning native credit.
 
 [preflight.py](preflight.py) compares **synthetic** complete traces against a proposed policy. Its matching control grants no authority. Each mutation must fail at the named check.
 
@@ -27,8 +27,10 @@ On 2026-12-21 UTC, baseline `a5e848755f33fce17c04c23a710ebb4fd911a86e` with the 
 |---|---|
 | Target | Reject altered calling convention, fast math, absent SSE2 or widened feature requirements. |
 | Dependencies | Exact ordered virtual paths and SHA-256 values for mock frontend, backend, resource, SDK and runtime reads. Reject a missing dependency, shadow header or changed bytes. |
-| Binding | Exactly one owned process definition in the current generation. Reject stale, absent and duplicate owners. Require empty external imports at IR, object and relocation stages. Inject a forbidden helper separately at each stage and omit the last stage. Reject ambient or lazy lookup. |
-| Memory | Require explicit permission, writable non-executable emission, read-only executable use and eventual unmapping. Reject denied or unknown permission, simultaneous write and execute, absent execute phase, renewed writes, writable alias or pending review. |
+| Binding | Validate both the trace and the sole process definition against the independently requested generation. Reject stale, absent and duplicate owners. Require empty external imports at IR, object and relocation stages. Inject a forbidden helper separately at each stage and omit the last stage. Reject ambient or lazy lookup. |
+| Memory | Require explicit permission, writable non-executable emission, read-only executable use and eventual unmapping. Reject denied or unknown permission, simultaneous write and execute, absent execute phase, renewed writes, a writable alias, unknown alias status or pending review. |
+
+Replaying the review findings against `f7be848` showed that generation 6 paired with its own generation 6 definition passed, as did an unknown writable alias. With generation 7 requested, the revised test rejects that coherent stale pair, a stale definition under the correct generation and an incorrect generation with the correct definition. It also requires explicit evidence that no writable alias exists.
 
 No live memory protection change, operating system denial, generated call, materialization, publication or unloading was attempted. An actual review must establish OS and deployment authority, page and alias tracking through cleanup, effective protections and denial before invocation. An observed page size or permission field cannot establish this. The trace checker assumes accurate records. Production needs independently collected evidence from trusted workers and loader instrumentation.
 
@@ -47,15 +49,15 @@ Both libraries identified ELF64 little-endian x86-64 and included a `$ORIGIN/../
 
 ## Offline package and exclusions
 
-The synthetic public inventory contains exactly [reference.py](reference.py), an original fixed mono impulse at half gain. For samples +½, −¼ and zero, expect +¼, −⅛ and zero without state or delay. This checks packaging only. The test builds from a clean staging directory before any local-only plant is needed. It validates the whole stored ZIP against a separately fixed digest before parsing and writes the sole file to a fresh directory. An isolated Python child with empty environment, site loading and bytecode writes disabled must report `offline only, JIT unavailable 0.25 -0.125 0.0` with no stderr. [Python command-line options](https://docs.python.org/3.12/using/cmdline.html) and [ZIP metadata](https://docs.python.org/3.12/library/zipfile.html#zipinfo-objects) describe these controls.
+The synthetic public inventory contains exactly [reference.py](reference.py), an original three-sample gain vector for one channel at half gain. For samples +½, −¼ and zero, expect +¼, −⅛ and zero without state or delay. This checks packaging only. The test builds from a clean staging directory before any local-only plant is needed. It validates the whole stored ZIP against a separately fixed digest before parsing and writes the sole file to a fresh directory. An isolated Python child with empty environment, site loading and bytecode writes disabled must report `offline only, JIT unavailable 0.25 -0.125 0.0` with no stderr. [Python command-line options](https://docs.python.org/3.12/using/cmdline.html) and [ZIP metadata](https://docs.python.org/3.12/library/zipfile.html#zipinfo-objects) describe these controls.
 
-All three tests passed. Installed payload 174 bytes, archive 296 bytes, excluding interpreter and filesystem overhead. All nine exclusions passed. A mock ELF binary, log, HTML page, cache, unknown file and symlink each failed inventory. A synthetic local-only excerpt appended to the allowed script failed the source digest. A one-byte download change and a valid ZIP with an extra member both failed the archive digest before destination creation.
+All three tests passed. Installed payload 178 bytes, archive 300 bytes, excluding interpreter and filesystem overhead. All nine exclusions passed. A mock ELF binary, log, HTML page, cache, unknown file and symlink each failed inventory. A synthetic local-only excerpt appended to the allowed script failed the source digest. A one-byte download change and a valid ZIP with an extra member both failed the archive digest before destination creation.
 
 | Observed input or output | SHA-256 |
 |---|---|
-| preflight.py | `24924e6ee9813dade010c6d8a4f8231d52825f2161cd590c9fa0374fb3568d64` |
-| reference.py | `ac3fdd5ea4fe17e6d05c758bdc129bcb3592049b8cb0c1f302787be78ff76ba6` |
-| Offline ZIP | `53ff39dac1dc142fbc95b6372eba199b40328715e3453a725e9d0913b37a42d4` |
+| preflight.py | `3bebd21e41a94868464933e2b9e9dd5e2c1a1c76d73f3b5e018e8f31b5603107` |
+| reference.py | `9061542a28586ace47b471d2a7625fea0d283c379c891b5afaedfa9926b8a1fc` |
+| Offline ZIP | `793641b782b30b8a78009ac5b8260401bfc988db222f489a3cef19d09519310c` |
 | Host CPython 3.12.14 executable | `fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7` |
 | libclang-cpp.so.19.1 | `0108c687d2f500d77687984c46c9fad663782603f5c623e3c14224c155b4fd21` |
 | libLLVM.so.19.1 | `3523f50f635d2a1ea47518a392451f2854b92823ceaf1345fb806099dd1a3b8a` |

@@ -41,18 +41,20 @@ class Trace:
     lookup: str = "eager-local-only"
     entitlement: str = "granted"
     pages: tuple = ("rw-", "r-x", "unmapped")
-    writable_alias: bool = False
+    writable_alias: bool | None = None
     review: str = "pending"
 
 
-def denial(t):
+def denial(t, *, requested_generation):
     if t.abi != ABI or t.mode != "strict-f32":
         return "ABI or floating point"
     if t.required != BASELINE or not BASELINE <= t.available:
         return "CPU"
     if t.reads != READS:
         return "dependency"
-    if t.definitions != ((t.generation, "process"),):
+    if t.generation != requested_generation:
+        return "generation"
+    if t.definitions != ((requested_generation, "process"),):
         return "entry ownership"
     if t.imports != (("IR", ()), ("object", ()), ("relocation", ())):
         return "import"
@@ -60,7 +62,7 @@ def denial(t):
         return "binding"
     if t.entitlement != "granted":
         return "permission"
-    if t.pages != ("rw-", "r-x", "unmapped") or t.writable_alias:
+    if t.pages != ("rw-", "r-x", "unmapped") or t.writable_alias is not False:
         return "protection"
     if t.review != "fixture-only":
         return "review"
@@ -84,8 +86,8 @@ def survey():
 
 
 ENTRY = "reference.py"
-SOURCE_SHA = "ac3fdd5ea4fe17e6d05c758bdc129bcb3592049b8cb0c1f302787be78ff76ba6"
-PACKAGE_SHA = "53ff39dac1dc142fbc95b6372eba199b40328715e3453a725e9d0913b37a42d4"
+SOURCE_SHA = "9061542a28586ace47b471d2a7625fea0d283c379c891b5afaedfa9926b8a1fc"
+PACKAGE_SHA = "793641b782b30b8a78009ac5b8260401bfc988db222f489a3cef19d09519310c"
 
 
 def archive(files):
@@ -118,8 +120,9 @@ def install(data, destination):
 
 class Target(unittest.TestCase):
     def test_denials(self):
-        model = Trace(review="fixture-only")
-        self.assertIsNone(denial(model))
+        model = Trace(review="fixture-only", writable_alias=False)
+        requested = 7
+        self.assertIsNone(denial(model, requested_generation=requested))
         cases = [
             ("ABI or floating point", dict(abi=ABI[:-1] + ("Win64",))),
             ("ABI or floating point", dict(mode="fast-math")),
@@ -128,7 +131,9 @@ class Target(unittest.TestCase):
             ("dependency", dict(reads=READS[:-1])),
             ("dependency", dict(reads=READS + (("/tmp/shadow.h", READS[3][1]),))),
             ("dependency", dict(reads=READS[:-1] + ((READS[-1][0], bytes(32)),))),
-            ("entry ownership", dict(generation=8)),
+            ("generation", dict(generation=8)),
+            ("generation", dict(generation=6, definitions=((6, "process"),))),
+            ("entry ownership", dict(definitions=((6, "process"),))),
             ("entry ownership", dict(definitions=())),
             ("entry ownership", dict(definitions=((7, "process"), (8, "process")))),
             ("import", dict(imports=model.imports[:-1])),
@@ -140,6 +145,7 @@ class Target(unittest.TestCase):
             ("protection", dict(pages=("rw-", "unmapped"))),
             ("protection", dict(pages=("rw-", "r-x", "rw-", "unmapped"))),
             ("protection", dict(writable_alias=True)),
+            ("protection", dict(writable_alias=None)),
             ("review", dict(review="pending")),
         ]
         for index, (stage, _) in enumerate(model.imports):
@@ -148,7 +154,8 @@ class Target(unittest.TestCase):
             cases.append(("import", dict(imports=tuple(refs))))
         for expected, changes in cases:
             with self.subTest(changes=changes):
-                self.assertEqual(denial(replace(model, **changes)), expected)
+                observed = denial(replace(model, **changes), requested_generation=requested)
+                self.assertEqual(observed, expected)
         print(len(cases), "target denials checked", flush=True)
 
 
