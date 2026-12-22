@@ -13,6 +13,12 @@ A four-volume technical book and companion software project for experienced C++ 
 
 ## Read the current Rust lessons
 
+**[Download the latest reading draft](https://github.com/tap/rust-for-audio/actions/workflows/reader.yml?query=branch%3Amain+event%3Apush)**.
+Sign in to GitHub, open the latest successful run and select
+**Rust-for-Audio.pdf** under **Artifacts**. Each draft includes the
+lesson text below and links to its source files and worked answers.
+[Build it locally](tools/READER.md) if the download has expired.
+
 Follow one offline Cargo project in order. These are Phase 0 teaching trials.
 
 1. [I.01–04 · Setup, samples and gain](foundations/README.md)
@@ -23,7 +29,7 @@ Follow one offline Cargo project in order. These are Phase 0 teaching trials.
 
 The [two-page gain sample](book/volume-1/src/gain.md) tests the publishing
 process separately. The [local build](tools/README.md#replay) produces
-`target/f08/gain.pdf`. A combined book PDF is not yet available.
+`target/f08/gain.pdf`. The reading draft and this sample are separate.
 
 ## Project plan
 
