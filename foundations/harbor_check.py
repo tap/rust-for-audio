@@ -40,6 +40,17 @@ def verify(data):
     return samples
 
 
+def compare(original, variation):
+    first = verify(original)
+    second = decode(variation)
+    start = 7 * BAR + 10 * 7200
+    require(first[:start] == second[:start], "an earlier event changed")
+    require(first[start:] != second[start:], "same ending")
+    require(hashlib.sha256(variation).hexdigest() ==
+            "f15430bcf5d0b7bafe14889f86c4513198144103851912129be47585ccb767ed",
+            "check the last note and its release")
+
+
 def replay(project):
     path = project / "out/harbor.wav"
     source = project / "src/main.rs"
@@ -107,14 +118,43 @@ def replay(project):
                     raise ValueError(f"{mode} passed")
             path.unlink()  # Only in the disposable project, after verifying our own new file.
         print(f"I.26 {mode} distinguished in debug and release")
+    original = data
+    path.write_bytes(original)
+    variation = project / "out/variation.wav"
+    require(not variation.exists(), "unexpected variation")
+    source.write_text(answer.replace("out/harbor.wav", "out/variation.wav"))
+    score = project / "src/score.rs"
+    music = score.read_text()
+    for note, reason in [(74, "same ending"), (71, "check the last note and its release"),
+                         (69, None)]:
+        score.write_text(music.replace("69, 76, 73, 69, 74", f"69, 76, 73, 69, {note}"))
+        for profile in ([], ["--release"]):
+            cargo("run", "--bin", "tone", *profile)
+            require(path.read_bytes() == original, "original changed")
+            try:
+                compare(original, variation.read_bytes())
+            except ValueError as error:
+                require(reason is not None and str(error) == reason, str(error))
+            else:
+                require(reason is None, "wrong variation accepted")
+            variation.unlink()
+    score.write_text(music)
+    source.write_text(answer)
     require((project / "Cargo.lock").read_bytes() == lock, "capstone changed the lock")
+    print("I.26 original and two altered endings checked in both profiles")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Pass the path to your harbor.wav")
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("Pass harbor.wav followed optionally by variation.wav")
     try:
-        verify(Path(sys.argv[1]).read_bytes())
+        original = Path(sys.argv[1]).read_bytes()
+        if len(sys.argv) == 3:
+            compare(original, Path(sys.argv[2]).read_bytes())
+            print("Variation verified. The earlier events match.")
+        else:
+            verify(original)
     except (ValueError, OSError) as error:
         raise SystemExit(str(error)) from error
-    print("Glass Harbor verified. 950400 frames, peak 11136 counts, full WAV digest matched.")
+    if len(sys.argv) == 2:
+        print("Glass Harbor verified. 950400 frames, peak 11136 counts, full WAV digest matched.")
