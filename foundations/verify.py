@@ -1,4 +1,4 @@
-"""Replay the I.01–08 trial in one fresh Cargo project, or check printed values."""
+"""Replay the I.01–12 trial in one fresh Cargo project, or check printed values."""
 
 import json
 from pathlib import Path
@@ -20,6 +20,16 @@ FIFTH = "frame 4 0.000000\n"
 PEAK = "peak 0.062500 at 1\n"
 GOALS.update(units=COUNTS + "fits false cast -32768\nHz 880.000\n",
              shape="shaped -0.125000\n", buffer=CYCLE + FIFTH + PEAK)
+
+
+OWNER = "frames 5 reset 0\ncopy 0.0625 master 0.0625 monitor "
+BORROW = "before 0.5\ncapacity unchanged true frames 2\nafter "
+PLANES = "planes [0.5, 0.25, -0.25, -0.5]\n"
+FRAME = "cue [0.125, -0.125]\nselected "
+GOALS.update(owner=OWNER + "0.03125\n", borrow=BORROW + "0.25 -0.125\nempty 0\n",
+             planes=PLANES + "left [0.5, 0.25] right [0.0, 0.0]\n"
+             "odd false retained [0.5, 0.25, 0.0, 0.0]\n",
+             frame=FRAME + "[0.25, -0.5]\n")
 
 
 def measurements(directory, shifted=False):
@@ -172,7 +182,66 @@ def replay(project):
     solution = listing("answers/buffer.rs", "buffer")
     observe(solution.replace("-0.0625]", "-0.125]"),
             CYCLE.replace("-0.062500", "-0.125000") + FIFTH + "peak 0.125000 at 3\n")
-    main.write_text(solution)
+
+    def repair(error, name, code, spans, old, new):
+        broken = listing(f"{error}.rs", name)
+        fixed = listing(f"{name}.rs", name)
+        require(broken.count(old) == 1 and broken.replace(old, new) == fixed, "repair drift")
+        main.write_text(broken)
+        diagnostics = cargo("check", *FLAGS, "--message-format=json", expected=101)
+        messages = [json.loads(line) for line in diagnostics.splitlines()]
+        errors = [r["message"] for r in messages if r["reason"] == "compiler-message"
+                  and r["message"]["level"] == "error"]
+        require(len(errors) == 1 and (errors[0]["code"] or {}).get("code") == code, diagnostics)
+        actual = [(s["file_name"], s["is_primary"], s["line_start"], s["line_end"],
+                   s["column_start"], s["column_end"]) for s in errors[0]["spans"]]
+        require(actual == [("src/main.rs", primary, line, line, start, end)
+                           for primary, line, start, end in spans], diagnostics)
+        main.write_text(fixed)
+        cargo("check", *FLAGS, "--message-format=json")
+        print(f"{name} {code} and repair passed")
+        return fixed
+
+    def challenge(name):
+        # Supplied instructor tests run after the normal solution, in the same project.
+        source = listing(f"answers/{name}.rs", name)
+        extra = (PACKET / f"answers/check_{name}.rs").read_text()
+        main.write_text(source + "\n" + extra)
+        cargo("fmt", "--all", "--", "--check")
+        cargo("clippy", "--all-targets", "--offline", "--locked", "--", "-D", "warnings")
+        for profile in ([], ["--release"]):
+            require("1 passed; 0 failed" in cargo("test", *FLAGS, *profile), "missing challenge")
+        main.write_text(source)
+
+    owner = repair("moved", "owner", "E0382",
+                   [(False, 5, 18, 23), (True, 6, 18, 23), (False, 3, 9, 18)],
+                   "frames = audio.len()", "frames = master.len()")
+    task("owner", owner, OWNER + "0.015625\n", owner.replace("*= 0.25", "*= -0.5"),
+         OWNER + "-0.03125\n")
+
+    view = '    println!("before {}", view[0]);\n'
+    edit = "    let edit = &mut audio;\n"
+    borrow = repair("overlap", "borrow", "E0502",
+                    [(True, 15, 16, 26), (False, 14, 16, 22), (False, 16, 27, 31)],
+                    edit + view, view + edit)
+    task("borrow", borrow, BORROW + "0.125 -0.0625\nempty 0\n",
+         borrow.replace("apply(edit, 0.25)", "apply(&mut edit.clone(), 0.5)"),
+         BORROW + "0.5 -0.25\nempty 0\n")
+    challenge("borrow")
+
+    planes = listing("planes.rs", "planes")
+    task("planes", planes,
+         PLANES + "left [0.0, 0.0] right [-0.25, -0.5]\nodd false retained [0.0, 0.0, -0.25, -0.5]\n",
+         planes.replace("left.fill(0.0)", "right[0] = 0.0"),
+         PLANES + "left [0.5, 0.25] right [0.0, -0.5]\nodd false retained [0.5, 0.25, 0.0, -0.5]\n")
+    challenge("planes")
+
+    frame = repair("dangling", "frame", "E0515", [(True, 4, 5, 17), (False, 4, 6, 13)],
+                   "let scratch = [block[0], block[1]];\n    &scratch[..]", "&block[..2]")
+    task("frame", frame, FRAME + "[0.5, -0.25]\n",
+         frame.replace("first(program)", "first(&program[1..])"), FRAME + "[-0.25, 0.25]\n")
+    challenge("frame")
+
     require((project / "Cargo.lock").read_bytes() == lock, "lock changed")
 
 
@@ -186,6 +255,6 @@ if __name__ == "__main__":
         require(measurements(Path("out")) == (960, 2048), "check duration and gain")
         print("Both WAV files match.")
     else:
-        require(len(sys.argv) == 2 and sys.argv[1] in GOALS, "choose sample, gain, units, shape, render or buffer")
+        require(len(sys.argv) == 2 and sys.argv[1] in GOALS, "choose " + ", ".join([*GOALS, "render"]))
         require(sys.stdin.read() == GOALS[sys.argv[1]], "Output differs. Revisit your prediction.")
         print("Output matches. Explain the edit before moving on.")
