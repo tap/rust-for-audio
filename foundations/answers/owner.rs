@@ -6,8 +6,8 @@ fn main() {
     let frames = master.len();
     audio = vec![0.0];
     let mut monitor = master.clone();
-    monitor[1] *= 0.5;
+    monitor[0] = copied * 0.5;
     println!("frames {frames} reset {}", audio[0]);
-    println!("copy {copied} master {} monitor {}", master[1], monitor[1]);
+    println!("copy {copied} master {} monitor {}", master[0], monitor[0]);
 }
 // ANCHOR_END: owner

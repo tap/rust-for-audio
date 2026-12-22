@@ -22,9 +22,9 @@ GOALS.update(units=COUNTS + "fits false cast -32768\nHz 880.000\n",
              shape="shaped -0.125000\n", buffer=CYCLE + FIFTH + PEAK)
 
 
-OWNER = "frames 5 reset 0\ncopy 0.0625 master 0.0625 monitor "
+OWNER = "frames 5 reset 0\ncopy 0.0625 master 0 monitor "
 BORROW = "before 0.5\ncapacity unchanged true frames 2\nafter "
-PLANES = "planes [0.5, 0.25, -0.25, -0.5]\n"
+PLANES = "stereo [0.5, -0.25, 0.25, -0.5]\nplanes [0.5, 0.25, -0.25, -0.5]\n"
 FRAME = "cue [0.125, -0.125]\nselected "
 GOALS.update(owner=OWNER + "0.03125\n", borrow=BORROW + "0.25 -0.125\nempty 0\n",
              planes=PLANES + "left [0.5, 0.25] right [0.0, 0.0]\n"
@@ -216,7 +216,7 @@ def replay(project):
     owner = repair("moved", "owner", "E0382",
                    [(False, 5, 18, 23), (True, 6, 18, 23), (False, 3, 9, 18)],
                    "frames = audio.len()", "frames = master.len()")
-    task("owner", owner, OWNER + "0.015625\n", owner.replace("*= 0.25", "*= -0.5"),
+    task("owner", owner, OWNER + "0.015625\n", owner.replace("* 0.25", "* -0.5"),
          OWNER + "-0.03125\n")
 
     view = '    println!("before {}", view[0]);\n'

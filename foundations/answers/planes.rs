@@ -13,7 +13,10 @@ fn route(input: &[f32], output: &mut [f32]) -> bool {
 }
 
 fn main() {
-    let stereo = [0.5_f32, -0.25, 0.25, -0.5];
+    let l = [0.5_f32, 0.25];
+    let r = [-0.25_f32, -0.5];
+    let stereo = [l[0], r[0], l[1], r[1]];
+    println!("stereo {stereo:?}");
     let mut planes = [0.0; 4];
     if route(&stereo, &mut planes) {
         println!("planes {planes:?}");
