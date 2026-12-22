@@ -143,13 +143,15 @@ the run. Here a function reports the outcome to its caller.
 Use the supplied [PCM module](pcm.rs) in place of the old writer
 interface. Keep the old file for earlier tasks. The new module accepts
 1–48,000 mono 16-bit PCM frames at 48 kHz, with exactly the I.07
-header layout. Work in signed counts directly. No general WAV parser.
+header layout. It takes the full range of signed 16-bit counts directly.
+I.07 limited floating-point input to ±0.5 FS before conversion.
+This module handles only this fixed format.
 
 - `pcm::read` accepts a borrowed text path (`&str`) and returns a
   result containing a vector. In `next`, `io::Result<Option<i16>>`
   separates a complete pair of little-endian bytes, the end of
   declared data and a read error. `while let Some(sample)` repeats
-  on a decoded frame. A short pair produces `UnexpectedEof`.
+  on a decoded frame. A short header or frame gives `UnexpectedEof`.
   Unsupported headers and trailing data give `InvalidData`.
 - `pcm::save` borrows a path and a slice of counts. It creates a
   **new** file, writes the header and counts, then flushes. It
@@ -243,5 +245,7 @@ where we examine the loop bindings and reuse of the source vector.
 · [Matching](https://doc.rust-lang.org/1.88.0/reference/expressions/match-expr.html)
 · [I/O errors](https://doc.rust-lang.org/1.88.0/std/io/struct.Error.html)
 · [Fresh files](https://doc.rust-lang.org/1.88.0/std/fs/struct.File.html#method.create_new)
-· [Error propagation](https://doc.rust-lang.org/1.88.0/reference/expressions/operator-expr.html#the-try-propagation-expression)
+· [Options](https://doc.rust-lang.org/1.88.0/std/option/)
+· [Results and error propagation](https://doc.rust-lang.org/1.88.0/std/result/)
+· [Error trait](https://doc.rust-lang.org/1.88.0/std/error/trait.Error.html)
 · [Closure captures](https://doc.rust-lang.org/1.88.0/reference/types/closure.html)

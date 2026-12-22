@@ -141,3 +141,50 @@ release. Each reported one pass. Supplied test syntax waits until I.25.
 - [F](answers/check_frame.rs) compares the returned address and length
   with the middle pair of three frames. The last pair deliberately
   duplicates the middle values, so a value comparison could miss it.
+
+## Continuous extension through I.16
+
+2026-12-22 UTC. [I.13–16](STATE.md) uses sources and verifier at
+`c62c5d9b611b8b16b99cbe103248116fc6c24d56`, base `52c9b3b`. Same
+Debian host and Rust 1.88.0, edition 2024, Python 3.12.14 and offline
+tool setup as above. No additional dependencies. Run
+`python3 foundations/verify.py` at the checkout root. The verifier
+uses one temporary project, preserving the lock and writer. It reruns
+the I.07 answer before I.15 to recreate both outputs after cleanup
+between earlier tests. The learner instead keeps the files.
+
+A focused rerun of the verifier passed with a fresh package, the I.07
+writer and render, and all four new tasks. It skipped the intervening
+exercises. V01–05 and V08 follow the I.12 procedure. Each starter, incorrect edit
+and answer has a distinct trace in debug and release, using exact
+dyadic inputs and integer counts. Each instructor test runs with its
+corresponding answer in both profiles. V06 checks the sole compiler
+error and every span in `src/main.rs`. Expected failures exit 101
+and each repair exits 0.
+
+| Task and class | Source and anchor | Observations |
+|---|---|---|
+| Q compile-fail | [partial move](partial.rs), `phase` | E0382 at 63:27 after move at 60:17. Consume the separate take. |
+| Q runnable | [repair](phase.rs), [answer](answers/phase.rs), `phase` | Restart at 0 or ¼ produced 0 or 0.125 FS at index 2. Continuation produced 0.25 FS. [All five cuts](answers/check_phase.rs) preserve phase with an eighth-cycle step. |
+| N compile-fail | [missing waveform](incomplete.rs), `note` | E0004 at 13:11. Supply the square-wave arm. |
+| N runnable | [repair](note.rs), [answer](answers/note.rs), `note` | Starter reopened on a late release. Inverting the comparison silenced the wrong key. [Another key pair](answers/check_note.rs) checks replacement and idle state. |
+| R runnable | [starter](recover.rs), [answer](answers/recover.rs), `recover` and [module](pcm.rs), `pcm` | `AlreadyExists` and false success both missed `saved false`. [Fresh path](answers/check_recover.rs) checks a new write, collision, missing parent and invalid lengths. |
+| E compile-fail | [second call](twice.rs), `envelope` | E0382 at 24:22 after consuming call at 23:18. Remove the second call. |
+| E runnable | [repair](envelope.rs), [answer](answers/envelope.rs), `envelope` | Constant half and quarter gain each missed two samples. Split and whole modulation agreed. [Nonzero start](answers/check_envelope.rs) checks parity and an empty block. |
+
+For R, Python independently read the fresh 50-byte WAV and checked
+mono 48 kHz, 16 bits, three counts −32,768, 0 and 32,767. The
+existing I.07 bytes stayed intact. Missing file and truncated frame
+produced `NotFound` and `UnexpectedEof`. Stereo, an excessive byte
+declaration and trailing data produced `InvalidData`.
+
+- **AUD-I15-LIMIT-01.** A malformed length alone missed a one-frame
+  limit change. With consistent size fields, 48,000 frames succeeded,
+  48,001 gave `InvalidData` on read and `InvalidInput` on write.
+- **AUD-I15-PEAK-01.** The symmetric I.07 trace hid a signed-maximum
+  mistake. The 48,000-frame test starts with 1, −32,768 and continues
+  in silence. The displayed magnitude must be 32,768.
+
+No new human or device trial, published book, other host or arbitrary
+WAV compatibility claim. The supplied module handles the specified
+fixed format only.
