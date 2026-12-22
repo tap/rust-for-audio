@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <sys/personality.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 enum { SIZE = 4096 };
@@ -26,6 +27,7 @@ struct state {
 struct owner {
     unsigned id;
     int fd;
+    struct stat file;
     void *page;
     struct state *state;
     pthread_t thread;
@@ -48,12 +50,17 @@ static void prepare(struct owner *o, unsigned char id) {
     int flags = F_SEAL_WRITE | F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL;
     require(fcntl(o->fd, F_ADD_SEALS, flags) == 0, "seal");
     require(fcntl(o->fd, F_GET_SEALS) == (flags | F_SEAL_EXEC), "read seals");
+    require(fstat(o->fd, &o->file) == 0, "file identity");
     o->page = mmap(NULL, SIZE, PROT_READ, MAP_SHARED, o->fd, 0);
     require(o->page != MAP_FAILED && o->page != NULL, "map");
     o->state = calloc(1, sizeof *o->state);
     require(o->state && sem_init(&o->state->entered, 0, 0) == 0 &&
             sem_init(&o->state->resume, 0, 0) == 0, "state");
     o->state->view = o->page;
+}
+
+static int same_file(const struct stat *a, const struct stat *b) {
+    return a->st_dev == b->st_dev && a->st_ino == b->st_ino;
 }
 
 static void *read_twice(void *arg) {
@@ -105,10 +112,13 @@ static int advance(struct owner *o, unsigned requested, enum phase step) {
         o->receipt = *(const volatile unsigned char *)o->page;
         require(o->receipt == requested, "final read");
         break;
-    case UNBOUND:
+    case UNBOUND: {
+        struct stat current;
+        require(fstat(o->fd, &current) == 0 && same_file(&o->file, &current), "wrong file");
         require(o->receipt == requested && close(o->fd) == 0, "close");
         o->fd = -1;
         break;
+    }
     case UNMAPPED: {
         unsigned char vec;
         uintptr_t address = (uintptr_t)o->page;
@@ -135,6 +145,7 @@ static void drain(struct owner *o, unsigned id) {
     require(advance(o, id, UNBOUND), "unbind order");
     require(advance(o, id, UNMAPPED), "unmap order");
     require(!advance(o, id, UNMAPPED), "second removal");
+    printf("released %u\n", o->receipt);
 }
 
 int main(void) {
@@ -144,6 +155,7 @@ int main(void) {
     struct owner a = {0}, b = {0};
     prepare(&a, 17);
     prepare(&b, 29);
+    require(a.id != b.id && !same_file(&a.file, &b.file), "duplicate identity");
     struct owner *selected = &a;
     require(enter(selected) && !enter(selected), "one reader");
     require(!advance(&a, 17, JOINED), "active join");
@@ -157,6 +169,6 @@ int main(void) {
     drain(&b, 29);
     require(!advance(&a, 17, DESTROYED), "B cannot release A");
     drain(&a, 17);
-    printf("F04 joined and released B=%u then A=%u after stop\n", b.receipt, a.receipt);
+    puts("F04 stop complete");
     return 0;
 }

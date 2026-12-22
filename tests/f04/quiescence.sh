@@ -26,19 +26,27 @@ check() {
 }
 
 build quiescence
-echo 'F04 joined and released B=29 then A=17 after stop' >expected-out
+printf '%s\n' 'released 29' 'released 17' 'F04 stop complete' >expected-out
 : >expected-err
 for i in {1..20}; do check quiescence 0; done
 cat out
 
-: >expected-out
+reject() {
+    build "$1"
+    : >expected-out
+    echo "quiescence failed: $2" >expected-err
+    check "$1" 1
+}
 sed 's/prepare(&b, 29)/prepare(\&b, 17)/' quiescence.c >duplicate.c
-build duplicate
-echo 'quiescence failed: wrong generation' >expected-err
-check duplicate 1
+reject duplicate 'duplicate identity'
+sed '/retire(&selected, NULL)/a\    int saved = a.fd; a.fd = b.fd; b.fd = saved;' \
+    quiescence.c >swapped.c
+reject swapped 'wrong file'
+sed 's/drain(&b, 29)/drain(\&b, 17)/' quiescence.c >stale.c
+reject stale 'join order'
+sed '/prepare(&b, 29)/a\    b.state->view = a.page;' quiescence.c >misbound.c
+reject misbound 'reader bytes'
 sed '/"destroy order"/d' quiescence.c >skip.c
-build skip
-echo 'quiescence failed: finalize order' >expected-err
-check skip 1
-echo 'F04 duplicate generation and skipped destruction rejected'
-sha256sum "$here/quiescence.sh" quiescence.c quiescence duplicate skip
+reject skip 'finalize order'
+echo 'F04 five invalid variants rejected'
+sha256sum "$here/quiescence.sh" quiescence.c quiescence duplicate swapped stale misbound skip
