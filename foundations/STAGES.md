@@ -18,8 +18,8 @@ cargo +1.88.0 check --locked --offline --bin tone
 ## I.17 · When does a meter read its samples?
 
 Start with the peak loop in [consumed.rs](consumed.rs). A `for` loop
-uses `IntoIterator` to obtain an iterator from its input. Each call to
-the iterator's `next` yields `Some(item)` or `None`. The loop binds
+uses `IntoIterator` to obtain an iterator from its input. The `Iterator`
+method `next` yields `Some(item)` or `None`. The loop binds
 the item and runs the body, stopping at the first `None`. Think of a
 C++ input range with a cursor that can advance and report exhaustion
 in one call. Rust checks the borrow or move used to obtain that cursor.
@@ -45,8 +45,9 @@ RMS calculation to a loop that accumulates each squared sample.
   the square root. The empty-input convention is zero for both readings.
 - In `center`, `sum` also accepts shared float references directly.
   Which borrow ends before the editing loop starts? On a nonempty
-  block subtract its mean from each sample. Changing block boundaries
-  can change this DC removal. It has no streaming filter state.
+  block, `-=` subtracts the mean and writes the result back through
+  the exclusive reference. Changing block boundaries can change this
+  DC removal. It has no streaming filter state.
 - In `main`, `_pending` names an intentionally unused adapter.
   Predict the visit count when nothing requests an item.
   `collect` drives a different adapter to build a vector of opposite
@@ -90,6 +91,14 @@ must supply that method. The body of `clear` supplies a default.
 This names an explicit contract. Having a method of the right shape
 alone does not implement it. Unlike a C++ base class, the trait adds
 no base subobject. Both block functions know the concrete stage type.
+
+Revisit [pcm.rs](pcm.rs). A file implements both
+[Read](https://doc.rust-lang.org/1.88.0/std/io/trait.Read.html)
+and [Write](https://doc.rust-lang.org/1.88.0/std/io/trait.Write.html).
+The `use` declaration brings the traits into scope so you can call
+their methods on the file. The provided methods `read_exact` and
+`write_all` handle short transfers, filling the requested buffer
+or writing all its bytes on success. Both can report errors.
 
 `#[derive(Default)]` generates a different trait implementation,
 constructing a pole with each field's default. `Pole::default()`
