@@ -58,8 +58,8 @@ support is a failed replay. No weaker protection is substituted.
 The runner also builds three private variants. Retaining the second
 writer must stop the combined seal request with EBUSY. Retaining it
 and adding an invalid flag must stop at a different error. Omitting
-write exclusion entirely must fail the seal readback. Each variant
-must exit 1 with only its own diagnostic.
+`F_SEAL_WRITE` from the final request must fail the seal readback.
+Each variant must exit 1 with only its own diagnostic.
 
 ## Observation and limits
 
