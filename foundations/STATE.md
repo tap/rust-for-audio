@@ -236,7 +236,7 @@ cargo +1.88.0 run --locked --offline --bin tone > envelope.txt && python3 "$PACK
 
 The terminal checks compare only the displayed traces and the I.07
 render. Compare your code and explanations with the
-[worked answers](answers/STATE.md). Keep the package for I.17,
+[worked answers](answers/STATE.md). Keep the package for [I.17–20](STAGES.md),
 where we examine the loop bindings and reuse of the source vector.
 
 [Methods](https://doc.rust-lang.org/1.88.0/reference/items/associated-items.html#methods)
