@@ -136,13 +136,22 @@ def normalized(text):
 
 def verify(pages, checks, revision):
     check(revision[:7] in pages[0], "wrong cover revision")
-    # Skip repeated page furniture, normalizing only whitespace and Unicode composition.
-    body = normalized("".join(line for page in pages[1:] for line in page.strip().splitlines()[:-2]
-                              if not re.fullmatch(r"(?:•|\d+\.)", line.strip())))
-    lines = iter(line for page in pages[1:] for line in page.strip().splitlines()[:-2])
+    # Poppler versions differ on whether the running titles occupy two or
+    # more lines. Remove only the known margin text and standalone bullets.
+    content = []
+    for page in pages[1:]:
+        text = page.partition("RUST & SOUND / FOUNDATIONS")[0]
+        content.extend(line for line in text.splitlines() if line.strip() != "•")
+    body = normalized("".join(content))
+    lines = iter(content)
     for kind, fragment in checks:
-        _, found, body = body.partition(normalized(fragment))
-        check(found, f"missing or reordered text near {fragment[:65]!r}")
+        expected = normalized(fragment)
+        _, found, rest = body.partition(expected)
+        if not found:
+            offset = max(0, body.find(expected[:24]))
+            nearby = body[offset:offset + len(expected) + 30]
+            raise ValueError(f"missing or reordered {kind}: {expected!r}, extracted {nearby!r}")
+        body = rest
         if kind == "pre":
             for line in fragment.splitlines():
                 if line.strip():
