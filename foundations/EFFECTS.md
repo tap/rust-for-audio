@@ -194,18 +194,16 @@ cargo +1.88.0 run --locked --offline --bin tone > shared.txt &&
     python3 "$PACKET/verify.py" shared < shared.txt
 ```
 
-This rule covers borrow conflicts in one thread. `Send` marks types
-safe to transfer across threads and `Sync` marks those safe to share
-by reference. `Rc` offers neither. Replacing it with `Arc` does not
-make this control safe to share across threads. Both cells lack
-`Sync`. Even for suitable data, count updates cost work and a final
-drop can destroy values and free memory. Keep these experiments
-offline. Volume II revisits ownership at the audio boundary.
+This rule handles conflicts on one thread. `Send` allows transfer
+across threads, `Sync` sharing by reference. `Rc` offers neither.
+Switching to `Arc` cannot make this control thread-safe because both
+cells lack `Sync`. Even with suitable data, updating counts takes work.
+The final drop can destroy values and free memory. Stay offline here.
+Volume II revisits ownership at the audio boundary.
 
-The terminal checks compare the printed traces. Explain your state
-changes and compare the [worked answers](answers/EFFECTS.md).
-Save the corrected line for [I.24–25](LIBRARY.md). Which parts of
-that delay should callers be allowed to change directly?
+Explain the traces and compare the [worked answers](answers/EFFECTS.md).
+Save your delay for [I.24–25](LIBRARY.md). Which fields should callers
+be able to change directly?
 
 [Const parameters](https://doc.rust-lang.org/1.88.0/reference/items/generics.html#const-generics)
 · [Trait objects](https://doc.rust-lang.org/1.88.0/reference/types/trait-object.html)
