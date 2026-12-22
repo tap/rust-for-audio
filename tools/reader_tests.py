@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from reader import destination, plan, render_module, verify
+from reader import destination, plan, render_module, standalone, verify
 
 
 class ReaderTests(unittest.TestCase):
@@ -15,6 +15,21 @@ class ReaderTests(unittest.TestCase):
         for bad in (first, second, index.replace("03", "04"), index.replace("03", "02")):
             with self.assertRaises(ValueError):
                 plan(bad, files)
+
+    def test_single_lesson(self):
+        index = "1. [I.01–02 · A](foundations/README.md)\n2. [I.03 · B](foundations/LAST.md)"
+        files = {"README.md", "LAST.md"}
+        self.assertEqual(plan(index, files)[-1], ("03", "03", "LAST.md"))
+        for number in ("02", "04", "03–", "3"):
+            with self.assertRaises(ValueError):
+                plan(index.replace("03", number), files)
+
+    def test_standalone(self):
+        markup = '<head></head><body><a href="#lesson01">Go</a><pre>a  b</pre></body>'
+        page = standalone(markup, "body{margin:auto}")
+        self.assertIn('<style>body{margin:auto}</style>', page)
+        self.assertIn('name="viewport"', page)
+        self.assertEqual(markup.split("</head>")[1], page.split("</head>")[1])
 
     def test_module(self):
         text = "# Topic\n\n## I.01 · Why?\n\n- First\n- Second\n\n~~~bash\necho ' && python3 '\n~~~"

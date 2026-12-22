@@ -10,7 +10,7 @@ project. We will replace `src/main.rs` and add two modules. Check that
 
 What should you hear in the half second after the players stop? In
 *Glass Harbor*, the final note gets one softer reply. If you reset the
-delay at the end of the score, that reply disappears. If you feed the
+delay at the end of the score, you cut off the tail of that reply. If you feed the
 reply back into the delay, the instrument keeps answering itself.
 
 Build a 19.8-second mono synthesizer at 48 kHz. First predict the signal
@@ -96,7 +96,8 @@ What should the filter produce at frames 0 and 1? What should the
 output be at frames 21,600 and 21,601? Does an impulse in the last
 frame of a bar change the first frame of the next bar?
 
-Copy the three files, then run the two relevant tests from the binary.
+Copy the three files, then run all seven binary tests. Expect two
+assertion failures.
 The final command should fail with two named assertion failures.
 
 ```bash

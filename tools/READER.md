@@ -39,7 +39,9 @@ python tools/reader.py
 ```
 
 Open `target/reader/Rust-for-Audio.pdf`. Compare the reported SHA-256
-with your local copy. A local editor can pass the full Git commit ID of
+with your local PDF. The same command writes `Rust-for-Audio.html` beside
+it with inline styles and the same lesson text. Read either file offline.
+Links to the source files and worked answers need network access. A local editor can pass the full Git commit ID of
 another trusted lesson revision as the sole argument to the last command.
 That renders the indexed text at that revision with the current renderer.
 It does not replay the other revision. Check out that revision separately
@@ -48,8 +50,8 @@ for the corresponding lesson tests. Automation always builds its checkout.
 ## How a lesson gets into the PDF
 
 Add one numbered entry to the [project index](../README.md) and its
-module to the top of `foundations/`. Follow the existing range and
-heading format. The renderer checks contiguous IDs starting at I.01
+module to the top of `foundations/`. Use a range such as I.01–04 or a single ID such as I.26.
+Follow the existing heading format. The renderer checks contiguous IDs starting at I.01
 against the actual headings and all top-level Markdown files except
 `REPLAY.md`. Worked solutions stay in the linked answers directory.
 Keep commands short enough to print. The renderer wraps long Cargo
