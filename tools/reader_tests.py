@@ -1,0 +1,44 @@
+"""Run with the reader environment at the checkout root."""
+import unittest
+
+from reader import destination, plan, render_module, verify
+
+
+class ReaderTests(unittest.TestCase):
+    def test_index(self):
+        first = "1. [I.01–02 · A](foundations/README.md)"
+        second = "2. [I.03–04 · B](foundations/MORE.md)"
+        index = first + "\n" + second
+        files = {"README.md", "MORE.md"}
+        self.assertEqual(len(plan(index, files)), 2)
+        for bad in (first, second, index.replace("03", "04"), index.replace("03", "02")):
+            with self.assertRaises(ValueError):
+                plan(bad, files)
+
+    def test_module(self):
+        text = "# Topic\n\n## I.01 · Why?\n\n- First\n- Second\n\n~~~bash\necho ' && python3 '\n~~~"
+        doc, _ = render_module(text, "01", "01", {}, "abc")
+        self.assertEqual(doc.pre.get_text(), "echo ' && python3 '")
+        with self.assertRaises(ValueError):
+            render_module(text, "01", "02", {}, "abc")
+
+    def test_paths(self):
+        self.assertEqual(destination("README.md", {"README.md": "unit01"}, "abc"), "#unit01")
+        for bad in ("file:///tmp/a", "//other", "../../../unknown", "missing-file.md"):
+            with self.assertRaises(ValueError):
+                destination(bad, {}, "abc")
+
+    def test_extraction(self):
+        pages = ["Revision abcdef0", "First\nSecond\ncargo run\nheader\nfooter"]
+        checks = [("li", "First"), ("li", "Second"), ("pre", "cargo run")]
+        verify(pages, checks, "abcdef0")
+        with self.assertRaises(ValueError):
+            verify(pages, checks, "aaaaaaa")
+        for changed in ("First\ncargo run", "Second\nFirst\ncargo run",
+                        "First\nSecond\ncargorun", "First\nSecond\ncargo  run"):
+            with self.assertRaises(ValueError):
+                verify([pages[0], changed + "\nheader\nfooter"], checks, "abcdef0")
+
+
+if __name__ == "__main__":
+    unittest.main()

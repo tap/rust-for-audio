@@ -1,0 +1,60 @@
+name: Foundations PDF
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'foundations/**'
+      - 'README.md'
+      - 'tools/reader*'
+      - 'tools/requirements.txt'
+      - '.github/workflows/reader.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reader-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reader:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay the lessons in one fresh project
+        run: |
+          rustup show active-toolchain
+          python3 foundations/verify.py
+      - name: Prepare the local renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc python3.12-venv poppler-utils fonts-dejavu-core libpango-1.0-0 libpangoft2-1.0-0
+          /usr/bin/python3.12 -m venv .venv
+          .venv/bin/python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r tools/requirements.txt
+      - name: Check the index and render the selected revision
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          .venv/bin/python tools/reader_tests.py
+          .venv/bin/python tools/reader.py
+      - name: Attach only this run's reading draft
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: target/reader/Rust-for-Audio.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link the signed-in download
+        env:
+          PDF_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          printf '[Download the reading draft](%s) for `%s`\n' "$PDF_URL" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
