@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 import unicodedata
 from urllib.parse import urljoin, urlsplit
 
@@ -25,6 +26,12 @@ def check(ok, message):
 
 def run(*args):
     return subprocess.check_output(args, text=True)
+
+
+def committed(path, revision):
+    entry = run("git", "ls-tree", revision, "--", path)
+    check(entry.startswith(("100644 blob ", "100755 blob ")), f"not a regular file: {path}")
+    return run("git", "show", f"{revision}:{path}")
 
 
 def plan(index, files):
@@ -53,7 +60,8 @@ def destination(url, sections, revision):
     target = (ROOT / parts.path).resolve()
     relative = target.relative_to(Path.cwd())
     check(target.is_file() and not (ROOT / parts.path).is_symlink(), f"missing {url}")
-    run("git", "ls-files", "--error-unmatch", "--", relative)
+    check(run("git", "ls-tree", revision, "--", relative).startswith(("100644 blob ", "100755 blob ")),
+          f"not tracked: {relative}")
     return urljoin(f"{REPO}blob/{revision}/foundations/", url)
 
 
@@ -98,7 +106,7 @@ def book(groups, revision):
     sections = {name: "unit" + start for start, _, name in groups}
     contents, modules, checks = [], [], []
     for start, end, name in groups:
-        doc, headings = render_module((ROOT / name).read_text(), start, end, sections, revision)
+        doc, headings = render_module(committed(ROOT / name, revision), start, end, sections, revision)
         for n, title in headings:
             contents.append(f'<a class="toc" href="#lesson{n}"><b>I.{n}</b>{html.escape(title)}</a>')
         modules.append(f'<section id="{sections[name]}"><span class="label">'
@@ -128,7 +136,8 @@ def normalized(text):
 def verify(pages, checks, revision):
     check(revision[:7] in pages[0], "wrong cover revision")
     # Skip repeated page furniture, normalizing only whitespace and Unicode composition.
-    body = normalized("".join("\n".join(page.strip().splitlines()[:-2]) for page in pages[1:]))
+    body = normalized("".join(line for page in pages[1:] for line in page.strip().splitlines()[:-2]
+                              if not re.fullmatch(r"(?:•|\d+\.)", line.strip())))
     lines = iter(line for page in pages[1:] for line in page.strip().splitlines()[:-2])
     for kind, fragment in checks:
         _, found, body = body.partition(normalized(fragment))
@@ -141,25 +150,28 @@ def verify(pages, checks, revision):
 
 
 def build():
+    check(PDF.parent.resolve() == Path.cwd() / PDF.parent, "redirected output")
     PDF.parent.mkdir(parents=True, exist_ok=True)
-    draft = PDF.with_suffix(".tmp")
     PDF.unlink(missing_ok=True)
     revision = run("git", "rev-parse", "HEAD").strip()
     check(not run("git", "status", "--porcelain"), "use a clean checkout")
-    names = {p.name for p in ROOT.glob("*.md")} - {"REPLAY.md"}
-    groups = plan(Path("README.md").read_text(), names)
+    tracked = run("git", "ls-tree", "--name-only", f"{revision}:foundations").splitlines()
+    names = {name for name in tracked if name.endswith(".md")} - {"REPLAY.md"}
+    groups = plan(committed("README.md", revision), names)
     markup, checks = book(groups, revision)
-    style = Path("tools/reader.css").read_text().replace("REVISION", revision[:7])
+    style = committed("tools/reader.css", revision).replace("REVISION", revision[:7])
     document = HTML(string=markup).render(stylesheets=[CSS(string=style)])
     for i, page in enumerate(document.pages, 1):
         for box in page._page_box.descendants():
             if hasattr(box, "text"):
                 check(box.position_x + box.width < page.width - 55 and
                       box.position_y + box.height < page.height - 18, f"overflow on page {i}")
-    document.write_pdf(draft)
-    pages = run("pdftotext", "-raw", draft, "-").strip().split("\f")
-    verify(pages, checks, revision)
-    draft.replace(PDF)
+    with TemporaryDirectory(dir=PDF.parent) as scratch:
+        draft = Path(scratch) / PDF.name
+        document.write_pdf(draft)
+        pages = run("pdftotext", "-raw", draft, "-").strip().split("\f")
+        verify(pages, checks, revision)
+        draft.replace(PDF)
     print(f"{PDF} · {revision} · I.01–{groups[-1][1]} · {len(pages)} pages")
     print("SHA-256", hashlib.sha256(PDF.read_bytes()).hexdigest())
 
