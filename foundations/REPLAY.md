@@ -1,7 +1,7 @@
 # Verification record · first Cargo project
 
 The records below follow the project in order. See the
-[current replay through I.20](#continuous-extension-through-i20)
+[Volume I replay](#volume-i-replay)
 for the latest result. Earlier observations apply to the revisions
 named in each section.
 
@@ -243,3 +243,56 @@ A separate CLI check built each starter and answer with
 [printed checks](STAGES.md). All four starters failed and all
 answers passed. No new human, hardware, cross-platform or release
 trial.
+
+## Volume I replay
+
+2026-12-22 UTC · I.01–26 · base `665a2f66319eb9c22a6ac0650187dd21004ed030`.
+Debian 13 x86_64-unknown-linux-gnu, CPython 3.12.14, Rust 1.88.0
+(6b00bc388), Cargo 1.88.0 (873a06493), rustfmt 1.8.0 and Clippy 0.1.88.
+See the tool terms in [First four lessons](#first-four-lessons).
+No external Rust packages, device or prior volume required.
+
+From the checkout root, run `python3 -u foundations/verify.py`.
+At `5a8d05b1a32ee4b221018b39590c8bafcad1ac11` this passed from
+a new Cargo project through Task Y. The greeting, sample, expected
+failures, repairs and correct outputs ran in sequence. I.24 extended
+the same project with a local library and regenerated the lockfile
+once. I.26 left that lock unchanged. See the focused evidence for
+[I.21–23](answers/EFFECTS-REPLAY.md) and [I.24–25](answers/LIBRARY-REPLAY.md).
+
+### Glass Harbor
+
+At `e2399a1fec173c1f02c90f825baedb6b0a1ab64b` a focused rerun
+of [the capstone checker](harbor_check.py) also covered Task Z.
+The full command above now includes both tasks. To verify your own
+files from the completed project, run the commands in
+[I.26](CAPSTONE.md). The checker uses `cargo +1.88.0` with
+`--locked --offline` for checks, tests and runs. It checks formatting,
+all workspace targets and all-feature Clippy with warnings denied
+for each mix. Both debug and release gave the following results.
+
+- **Y.** With the [starter](harbor/main.rs), the WAV lacked its
+  echo tail. With gain 0.5, it failed the level check. Each failed
+  only `echo_arrives_once` and `carry_state_over_bar_lines` with
+  Cargo status 101. The [answer](answers/harbor.rs) passed all seven
+  binary tests and the library and documentation tests. A second
+  write failed and left the first file unchanged.
+- The first 21,600 frames matched the dry signal. Thereafter the
+  dry PCM count plus 3/8 of the count 21,600 frames earlier predicted
+  the output within 1.19 counts, allowing for rounding of both source
+  counts and the final output. The 950,400-frame mono PCM16 render
+  at 48 kHz peaked at −11,136 counts at frame 187,835.
+- **Z.** The checker rejected an unchanged ending and B4. The A4
+  variant preserved the original file and first differed at frame
+  878,402. See the [worked calculations](answers/CAPSTONE.md).
+
+| WAV | SHA-256 of header and samples |
+|---|---|
+| Original | `b9ec824f36e8650f206f9998f4abd80027e381e0dfc2c16ebb6eabf362c9f220` |
+| A4 ending | `f15430bcf5d0b7bafe14889f86c4513198144103851912129be47585ccb767ed` |
+
+See the [independent review](../docs/audits/experiments/volume1.md)
+for a second calculation of the samples. This verifies offline behavior
+on the stated host. Listening, learner pacing, device timing and
+[release replay](../docs/PEDAGOGY.md#independent-release-replay)
+remain separate.

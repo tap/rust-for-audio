@@ -1,5 +1,12 @@
 # RFC-0001 audit register
 
+## Volume I teaching draft
+
+2026-12-22 UTC · The [I.21–26 review](experiments/volume1.md) records
+two low-severity findings closed on independent recheck. The draft
+now reaches the offline synthesizer. Owner review, risk decisions and
+the tagged release checks remain open.
+
 ## M2 human trial update
 
 **2026-12-21 UTC · through [`439f0a9`](https://github.com/tap/rust-for-audio/commit/439f0a9af0f6a04624bbd04bf5f77a7e1ce26d5c).** The owner reported successful human trials on macOS and on Windows using the Windows Subsystem for Linux (WSL). Both outcomes are reported in aggregate. No participant data, task-level scores or assumptions about assistance are included.
