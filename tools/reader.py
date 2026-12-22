@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unicodedata
 from urllib.parse import urljoin, urlsplit
@@ -59,7 +60,6 @@ def destination(url, sections, revision):
           not parts.path.startswith("/"), f"invalid link {url}")
     target = (ROOT / parts.path).resolve()
     relative = target.relative_to(Path.cwd())
-    check(target.is_file() and not (ROOT / parts.path).is_symlink(), f"missing {url}")
     check(run("git", "ls-tree", revision, "--", relative).startswith(("100644 blob ", "100755 blob ")),
           f"not tracked: {relative}")
     return urljoin(f"{REPO}blob/{revision}/foundations/", url)
@@ -149,17 +149,20 @@ def verify(pages, checks, revision):
                           f"command lost spacing or wrapped: {line}")
 
 
-def build():
+def build(source=None):
     check(PDF.parent.resolve() == Path.cwd() / PDF.parent, "redirected output")
     PDF.parent.mkdir(parents=True, exist_ok=True)
     PDF.unlink(missing_ok=True)
-    revision = run("git", "rev-parse", "HEAD").strip()
+    builder = run("git", "rev-parse", "HEAD").strip()
+    revision = source or builder
+    check(re.fullmatch("[0-9a-f]{40}", revision) and
+          run("git", "cat-file", "-t", revision).strip() == "commit", "expected a full commit ID")
     check(not run("git", "status", "--porcelain"), "use a clean checkout")
     tracked = run("git", "ls-tree", "--name-only", f"{revision}:foundations").splitlines()
     names = {name for name in tracked if name.endswith(".md")} - {"REPLAY.md"}
     groups = plan(committed("README.md", revision), names)
     markup, checks = book(groups, revision)
-    style = committed("tools/reader.css", revision).replace("REVISION", revision[:7])
+    style = committed("tools/reader.css", builder).replace("REVISION", revision[:7])
     document = HTML(string=markup).render(stylesheets=[CSS(string=style)])
     for i, page in enumerate(document.pages, 1):
         for box in page._page_box.descendants():
@@ -177,4 +180,4 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    build(*sys.argv[1:])

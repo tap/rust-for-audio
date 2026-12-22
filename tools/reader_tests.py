@@ -26,7 +26,7 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(destination("README.md", {"README.md": "unit01"}, "abc"), "#unit01")
         for bad in ("file:///tmp/a", "//other", "../../../unknown", "missing-file.md"):
             with self.assertRaises(ValueError):
-                destination(bad, {}, "abc")
+                destination(bad, {}, "HEAD")
 
     def test_extraction(self):
         pages = ["Revision abcdef0", "First\nSecond\ncargo run\nheader\nfooter"]
