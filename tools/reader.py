@@ -2,6 +2,7 @@
 import hashlib
 import html
 import math
+import posixpath
 from pathlib import Path
 import re
 import subprocess
@@ -58,8 +59,8 @@ def destination(url, sections, revision):
     check(not parts.scheme and not parts.netloc and not parts.query and
           re.fullmatch(r"[A-Za-z0-9_./-]+", parts.path) and
           not parts.path.startswith("/"), f"invalid link {url}")
-    target = (ROOT / parts.path).resolve()
-    relative = target.relative_to(Path.cwd())
+    relative = posixpath.normpath(f"foundations/{parts.path}")
+    check(relative != ".." and not relative.startswith("../"), f"outside repository: {url}")
     check(run("git", "ls-tree", revision, "--", relative).startswith(("100644 blob ", "100755 blob ")),
           f"not tracked: {relative}")
     return urljoin(f"{REPO}blob/{revision}/foundations/", url)

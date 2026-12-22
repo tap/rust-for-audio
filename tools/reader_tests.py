@@ -1,5 +1,6 @@
 """Run with the reader environment at the checkout root."""
 import unittest
+from unittest.mock import patch
 
 from reader import destination, plan, render_module, verify
 
@@ -27,6 +28,14 @@ class ReaderTests(unittest.TestCase):
         for bad in ("file:///tmp/a", "//other", "../../../unknown", "missing-file.md"):
             with self.assertRaises(ValueError):
                 destination(bad, {}, "HEAD")
+
+    def test_committed_target(self):
+        # Local redirects must have no influence on a historical revision.
+        with patch("pathlib.Path.resolve", side_effect=AssertionError("local lookup")):
+            url = destination("../docs/PILOT_SETUP.md", {}, "HEAD")
+            self.assertTrue(url.endswith("/HEAD/docs/PILOT_SETUP.md"))
+            with self.assertRaises(ValueError):
+                destination("local-only.rs", {}, "HEAD")
 
     def test_extraction(self):
         pages = ["Revision abcdef0", "First\nSecond\ncargo run\nheader\nfooter"]
