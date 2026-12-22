@@ -1,5 +1,12 @@
 # Verification record · first Cargo project
 
+The records below follow the project in order. See the
+[current replay through I.20](#continuous-extension-through-i20)
+for the latest result. Earlier observations apply to the revisions
+named in each section.
+
+## First four lessons
+
 R1–2, I.01–04, Phase 0 starter trial only. This extends the curriculum
 without changing the M2 pilot. It supplies no pacing decision, continuous
 I.01–18 replay, supported-platform or publication claim.
@@ -188,3 +195,51 @@ declaration and trailing data produced `InvalidData`.
 No new human or device trial, published book, other host or arbitrary
 WAV compatibility claim. The supplied module handles the specified
 fixed format only.
+
+## Continuous extension through I.20
+
+2026-12-22 UTC, base `e673512`, same Debian x86-64, Rust 1.88.0
+and CPython 3.12.14 setup above. From the repository root,
+`python -u foundations/verify.py` exited 0. One fresh offline project
+carried all 20 lessons, including the I.07 and I.15 files, with an
+unchanged lockfile. The run began on
+`fd8508c4166df4d0e9b855434e6ba1ff8e6c3b7a`. The only code change
+during replay added a stage-order assertion before the I.19 test was
+read. The tested sources match `7bd63ecbf8af719d95d8ec35fe4a04a65fc4eb9c`.
+
+V01–05 and V08 cover the runnable variants as in I.13–16. Each
+instructor test passed in both profiles. V06 compared the sole compiler
+error, primary and related spans in `src/main.rs` using the pinned Cargo
+JSON check. Each failure exited 101, each single repair exited 0.
+`rustc +1.88.0 --explain` succeeded for all four codes.
+
+| Task and class | Source and anchor | Observations |
+|---|---|---|
+| M compile-fail | [consumed](consumed.rs), `meter` | E0382 at 44:17 after move at 40:10, binding at 26:9. Save length first. |
+| M runnable | [repair](meter.rs) and [answer](answers/meter.rs), `meter` | Zero visits and a non-inverting pass missed two visits and a silent mix. [Meter test](answers/check_meter.rs) checks empty, DC and asymmetric inputs. |
+| C compile-fail | [missing](missing.rs), `stage` | E0046 at 9:1 with missing requirement at 3:5. Supply the gain method. |
+| C runnable | [repair](stage.rs) and [answer](answers/stage.rs), `stage` | Default clear left 0.052734375 FS on silence. Reset to 0.5 gave 0.375 FS. [Clear test](answers/check_stage.rs) checks both poles and gain. |
+| H compile-fail | [unbound](unbound.rs), `runner` | E0599 at 28:20. Require `S: Stage`. |
+| H runnable | [repair](runner.rs) and [answer](answers/runner.rs), `runner` | Double gain and reversed stages left pole states of 0 and 0.140625. Correct state was 0.0703125. [Order test](answers/check_runner.rs) also checks a noncommuting offset. |
+| D compile-fail | [mismatch](mismatch.rs), `port` | E0271 at 40:18. Pass the owned vector. |
+| D runnable | [repair](port.rs) and [answer](answers/port.rs), `port` | Inclusive and reversed comparisons both missed [true, false, false]. [Port test](answers/check_port.rs) checks both signs and exact boundaries. |
+
+For M, the CLI checks the exact displayed RMS, 0.3952847 FS. The
+instructor test compares the computed RMS to √(5/32) within
+0.000001 FS. The given values are short, finite test signals.
+No claim for arbitrary ranges, lengths or accumulation error.
+
+**AUD-I19-ORDER-01.** Processing one frame at a time through both
+stages could preserve outputs and state while violating the whole-block
+schedule. The new instructor-only test shares a call log. In a
+temporary concatenation of the H answer and test, replacing the two
+passes with one loop over `block.chunks_mut(1)` that calls both
+runners on each chunk failed with [1, 2, 1, 2] instead of [1, 1, 2, 2].
+`rustc +1.88.0 --edition 2024 --test wrong_order.rs` succeeded and
+`./wrong_order` exited 101. The unmodified test passed.
+
+A separate CLI check built each starter and answer with
+`rustc +1.88.0 --edition 2024` and supplied stdout to the
+[printed checks](STAGES.md). All four starters failed and all
+answers passed. No new human, hardware, cross-platform or release
+trial.
