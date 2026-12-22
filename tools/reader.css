@@ -1,0 +1,29 @@
+@page{size:A4; margin:21mm 21mm 20mm; @top-left{content:"RUST & SOUND     /     FOUNDATIONS";font: bold 8pt "DejaVu Sans";letter-spacing:.9pt;color:#126464}
+@top-right{content:string(unit);font:8pt "DejaVu Sans";color:#455461}
+@bottom-left{content:"READER DRAFT     /     REV   REVISION";font:7.5pt "DejaVu Sans";color:#526572;letter-spacing:.6pt}
+@bottom-right{content:counter(page);font:bold 9pt "DejaVu Sans";color:#a24721}}
+@page:first{margin-top:17mm; @top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+body{margin:0;font:11pt/1.48 'DejaVu Serif';color:#1c2b39}
+.title{font:bold 38pt "DejaVu Serif";letter-spacing:-1.8pt;margin:4mm 0 1mm}
+.deck{font:13pt "DejaVu Sans";color:#a24721}
+svg{display:block;width:100%;height:17mm;margin:3mm 0}
+.label{font:bold 8.4pt "DejaVu Sans";color:#106966;letter-spacing:1.1pt}
+a{color:#006966;text-decoration:underline}
+nav{border-top:1pt solid #88a7ab}
+.toc{display:block;font:10pt "DejaVu Sans";padding:1.25mm 0;border-bottom:.45pt solid #cddbdd;color:#182b3b;text-decoration:none}
+.toc b{color:#a24721;display:inline-block;width:15mm}
+.toc:after{content:target-counter(attr(href),page);float:right;color:#106966}
+.notes{margin-top:4mm;font:9pt/1.55 "DejaVu Sans";color:#445969}
+section{break-before:page}
+section>.label{string-set:unit content()}
+h1,h2{font-family:"DejaVu Sans";break-after:avoid}
+h1{font-size:21pt;line-height:1.16;letter-spacing:-.7pt;margin:3mm 0 4mm}
+h2{border-top:.8pt solid #9dbbbb;padding-top:3mm;font-size:14pt;line-height:1.22;color:#9c3e19;margin:6mm 0 3mm}
+p{margin:0 0 3mm;orphans:3;widows:3}
+p:has(+pre){break-after:avoid}
+code{font:9.4pt/1.4 'DejaVu Sans Mono';color:#163f49;overflow-wrap:anywhere}
+pre{padding:3mm 4mm;background:#eef5f5;border-left:2pt solid #007371;white-space:pre-wrap;break-inside:avoid;line-height:1.15;margin:3mm 0}
+pre code{font-size:8.8pt}
+table{font:9.6pt/1.36 "DejaVu Sans";border-collapse:collapse;break-inside:avoid;margin:3mm 0}
+th,td{border-bottom:1px solid #c4d0d0;text-align:left;padding:2mm 3mm}
+th{background:#eef5f5}td:first-child{width:28%}
