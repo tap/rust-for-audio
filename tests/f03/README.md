@@ -12,6 +12,10 @@ For the separate F03/F04 backend trial, see
 the emitted bytes without linking or executing them. The observations
 below describe only the original definition path.
 
+See [finalization refusal](finalization/README.md) for the separate
+ORC trial that applies local relocations in working data and stops
+before readiness. Generated calls remain disabled.
+
 ## Replay
 
 Start at the repository root in Bash on Debian 13 amd64. Use a trusted
