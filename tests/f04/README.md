@@ -1,12 +1,15 @@
 # F04 · Target and package preflight
 
-**Native execution stays disabled.** One offline Python fixture installed and ran using just the declared interpreter. A synthetic policy check detected incompatible target records and prohibited package content. The native execution and installed F03 gates remain open.
+**Generated native execution stays disabled.** One offline Python fixture installed and ran using just the declared interpreter. A synthetic policy check detected incompatible target records and prohibited package content. The native execution and installed F03 gates remain open.
 
 This Phase 0 experiment addresses [F04](../../docs/FEASIBILITY.md#f04--target-and-package), [V14 and V17](../../docs/VERIFICATION.md), R5/R7 and IV.17, IV.20–21 and IV.33. It informs pending ADRs 0006, 0008 and 0009. The hypothesis is that an explicit record of target inputs and imports can identify denials at multiple compilation stages, and that an offline package can exclude local-only material even when hidden in an allowed filename.
 
 See the separate [Linux execution denial experiment](DENIAL.md) for a real kernel refusal under an added test policy.
 
 See the [native target safety review](../../docs/audits/target/REVIEW.md) for the static dependency survey and blockers before the first generated call.
+
+See the [static caller and ownership rehearsal](BINDING.md) for an
+ahead-of-time C arithmetic check and a separate symbolic cleanup model.
 
 ## Replay
 
