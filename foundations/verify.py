@@ -1,4 +1,4 @@
-"""Replay the I.01–23 trial in one fresh Cargo project, or check printed values."""
+"""Replay the I.01–26 trial in one fresh Cargo project, or check printed values."""
 
 import json
 from pathlib import Path
@@ -426,6 +426,13 @@ def replay(project):
     challenge("shared")
 
     require((project / "Cargo.lock").read_bytes() == lock, "lock changed")
+    # I.24 changes the package graph for the first time.
+    import library_check
+    import harbor_check
+
+    library_check.replay(project)
+    harbor_check.replay(project)
+    print("Volume I complete. All 26 lessons replayed in the same project.")
 
 
 if __name__ == "__main__":
