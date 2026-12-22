@@ -52,13 +52,14 @@ repeat its directory copy over an existing `dsp` directory.
 To **resume** after creating the project, reopen Bash in **lessons**.
 Restore the setup guide's Python selection if needed. Run these lines,
 stopping at any error. Confirm that you see the existing manifest and
-source before continuing from your last step.
+source before continuing from your last step. Once I.02 has generated
+`Cargo.lock`, check that it is still there too.
 
 ```bash
 PACKET="$(pwd)/foundations"
 LAB="$PWD/../practice"
 cd "$LAB/tone"
-ls Cargo.toml Cargo.lock src/main.rs
+ls Cargo.toml src/main.rs
 ```
 
 ## How to work

@@ -88,12 +88,12 @@ after the attempt. For I.01 and I.02 there is no lettered task.
 | I.09 | O | Explains Copy, move, reinitialization and independent clone. Only the monitor starts at 0.03125. Distinguishes a C++ cast from move construction. |
 | I.10 | L | Identifies overlapping uses and ends the shared read before the edit. Changes original storage to 0.25 and −0.125, handles an empty buffer. |
 | I.11 | P | Distinguishes interleaved frames from planes. Only the right plane goes silent. An odd input leaves the result intact. |
-| I.12 | F | Rejects a local reference. Returns exactly the second frame from the program after the cue expires. Explains lifetime limits. |
+| I.12 | F | Rejects a local reference. Uses the returned second frame of the program after the cue expires. Explains lifetime limits. |
 | I.13 | Q | Explains partial move and continuation. Split and whole renders have the same four samples and final phase, including empty tail. |
 | I.14 | N | Repairs the missing match arm, preserves silence and ignores a different key’s note-off. Explains consecutive note-ons. |
 | I.15 | R | Separates new, existing and other errors. Both original WAVs still verify. Explains the file length checks. |
 | I.16 | E | Explains capture and reborrowing. Alternates gain across the split, matching the whole run and advancing once per frame. |
-| I.17 | M | Explains shared, exclusive and consuming iteration. Counts one visit per frame, defers work until consumption and obtains a silent mix. |
+| I.17 | M | Diagnoses and repairs E0382 after consumption. Explains shared, exclusive and consuming iteration. Counts one visit per frame, defers work until consumption and obtains a silent mix. |
 | I.18 | C | Repeated clears restore just the selected pole. Fresh response, other pole’s history and gain are correct. |
 | I.19 | H | Supplies the trait bound and runs two complete passes in order. Check the edit for per-frame interleaving even when output matches. |
 | I.20 | D | Explains the item mismatch and uses strict magnitude comparison on both polarities. Equality is excluded. |
@@ -103,9 +103,12 @@ after the attempt. For I.01 and I.02 there is no lettered task.
 | I.24 | J | Identifies the dependency default. Four feature selections and the tree agree after repair. All sample frames remain unchanged. |
 | I.25 | X | Reproduces the backtrace, repairs finite inclusive tolerance relative to target, verifies both profiles, docs, WAV bytes and impulse plot. |
 | I.26 | Y | Names both expected failing tests, keeps state across bars, and passes workspace tests in both profiles. Original WAV verifies at 950,400 frames and peak 11,136 counts. |
-| I.26 | Z | Keeps the original and passes the two-file comparison. Explains onset 878,400 vs first different PCM frame 878,402, ownership and offline-only operations. |
+| I.26 | Z | Keeps the original and passes the two-file comparison. Computes onset 878,400 and explains why the attack and rounding can defer the first PCM difference. Discusses ownership and offline operations. |
 
 ## Close the session
+
+For the facilitator only, the first different count is at frame 878,402.
+The learner need not find this index. Discuss it after recording Task Z.
 
 After the record is fixed, invite the reader's debrief before showing
 worked answers. Ask for one specific change and the earliest place
