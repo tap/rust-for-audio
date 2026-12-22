@@ -192,3 +192,5 @@ for I.09 and compare your reasoning with the [worked answers](answers/FRAMES.md)
 · [Block values](https://doc.rust-lang.org/1.88.0/reference/expressions/block-expr.html)
 · [Loops](https://doc.rust-lang.org/1.88.0/reference/expressions/loop-expr.html)
 · [Vector guarantees](https://doc.rust-lang.org/1.88.0/std/vec/struct.Vec.html#guarantees)
+
+Continue to [I.09–12](BORROWS.md) in the same project.
