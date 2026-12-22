@@ -301,10 +301,24 @@ def replay(project):
          READ + "saved true\n")
     challenge("recover")
     require(gate.read_bytes() == original, "existing output changed")
+    # Use a second encoder, including coherent size fields at and beyond the limit.
+    def boundary(frames):
+        with wave.open(str(gate), "wb") as wav:
+            wav.setparams((1, 2, 48000, frames, "NONE", "not compressed"))
+            wav.writeframes(struct.pack("<2h", 1, -32768) + bytes(2 * (frames - 2)))
+        return gate.read_bytes()
+
+    accepted = boundary(48000)
+    for profile in ([], ["--release"]):
+        require(cargo("run", *FLAGS, *profile) == "frames 48000 peak 32768\nsaved false\n",
+                "negative full scale")
+        require(gate.read_bytes() == accepted, "boundary output changed")
+    excessive = boundary(48001)
     gate.unlink()
     for damaged, reason in [
         (None, "NotFound"),
         (original[:-1], "UnexpectedEof"),
+        (excessive, "InvalidData"),
         (original[:22] + b"\x02" + original[23:], "InvalidData"),
         (original[:40] + b"\xff" * 4 + original[44:], "InvalidData"),
         (original + b"x", "InvalidData"),

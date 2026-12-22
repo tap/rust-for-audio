@@ -10,6 +10,10 @@ fn fresh_and_existing() {
         recover(path, &[]).unwrap_err().kind(),
         io::ErrorKind::InvalidInput
     );
+    assert_eq!(
+        recover(path, &vec![0; 48_001]).unwrap_err().kind(),
+        io::ErrorKind::InvalidInput
+    );
     assert!(recover(path, &source).unwrap());
     assert!(!recover(path, &[1, 2, 3]).unwrap());
     assert_eq!(pcm::read(path).unwrap(), source);
