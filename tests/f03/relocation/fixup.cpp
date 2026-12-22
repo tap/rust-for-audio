@@ -120,7 +120,9 @@ void test(LinkGraph &graph, const Prediction &want, const Prediction &other) {
     check(closed(graph, p), "restore edge");
 
     // LLVM allocates a copy in the graph's ordinary data allocator.
-    text.getMutableContent(graph);
+    auto original = text.getContent();
+    auto working = text.getMutableContent(graph);
+    check(working.size() == 17 && working.data() != original.data(), "working copy");
     auto matches = [&] {
         auto current = identify(graph);
         auto &code = current.entry->getBlock();
