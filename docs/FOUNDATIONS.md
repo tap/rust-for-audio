@@ -6,6 +6,11 @@ survives the next call? Keep one offline binary called `tone`. Start with
 a terminal value. End with two independent filter histories. No device,
 editor, C++ library or native compiler experiment is a prerequisite.
 
+The [Volume I reader](../README.md#read-the-current-rust-lessons)
+continues beyond this instructor plan through I.26. See the
+[extension](CURRICULUM.md#first-use-map) for the handoff to the offline
+synthesizer and the [replay record](../foundations/REPLAY.md) for coverage.
+
 This plan turns the [first use map](CURRICULUM.md#first-use-map) into
 handoffs between lessons. Each row depends on the preceding row. Use the
 lesson ID plus **P** for a reasoned prediction, **M** for a change to the

@@ -98,7 +98,6 @@ frame of a bar change the first frame of the next bar?
 
 Copy the three files, then run all seven binary tests. Expect two
 assertion failures.
-The final command should fail with two named assertion failures.
 
 ```bash
 cp "$PACKET/harbor/main.rs" src/main.rs
