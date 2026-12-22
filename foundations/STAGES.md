@@ -233,7 +233,7 @@ cargo +1.88.0 run --locked --offline --bin tone > port.txt &&
 
 The terminal checkers compare the displayed traces on Rust 1.88.0.
 Compare reasoning and code with the [worked answers](answers/STAGES.md).
-Before I.21, explain which functions preserve state across blocks,
+Before [I.21–23](EFFECTS.md), explain which functions preserve state across blocks,
 which allocate a fresh vector and which require a particular item type.
 
 [Iteration](https://doc.rust-lang.org/1.88.0/std/iter/)
