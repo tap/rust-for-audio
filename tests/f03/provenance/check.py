@@ -13,6 +13,8 @@ CC1 = "/usr/libexec/gcc/x86_64-linux-gnu/14/cc1plus"
 CLANG = "libclang-cpp.so.19.1"
 LLVM = "libLLVM.so.19.1"
 HOST = Path("/usr/lib/x86_64-linux-gnu")
+START = '#include "..." search starts here:\n#include <...> search starts here:\n'
+END = "End of search list.\n"
 NAMES = "2d8cb35337c4328274e8f3ca274afd764cc9b96b1f26bd2fcfb27d53af89ddbb"
 CONTENTS = "cc17ee8b1397b673ee5da193b3375165030123af58a112c5add47be198ecad96"
 MACROS = "08b7a1607e151e88021f9758531f86a6441e8e73d1332f60a79b58a3717c88c9"
@@ -37,13 +39,12 @@ def gcc(include, depfile, *args):
 
 
 def search(log, include):
-    start = '#include "..." search starts here:\n#include <...> search starts here:\n'
-    end = "End of search list.\n"
-    require(log.count(start) == log.count(end) == 1, "search markers")
+    roots, closed, _ = log.partition(START)[2].partition(END)
+    require(log.count(START) == log.count(END) == 1 and closed, "search markers")
     expected = [str(include), "/usr/include/c++/14", "/usr/include/x86_64-linux-gnu/c++/14",
                 "/usr/include/c++/14/backward", "/usr/lib/gcc/x86_64-linux-gnu/14/include",
                 "/usr/local/include", "/usr/include/x86_64-linux-gnu", "/usr/include"]
-    require(log.split(start)[1].split(end)[0] == "".join(f" {p}\n" for p in expected),
+    require(roots == "".join(f" {p}\n" for p in expected),
             "search roots")
 
 
@@ -69,6 +70,7 @@ def names(depfile, stage):
     words = Path(depfile).read_text().replace("\\\n", " ").split()
     require(words[:2] == ["worker:", "probe.cpp"], "rule")
     paths = [Path(word) for word in words[2:]]
+    require([str(p) for p in paths] == words[2:], "header spelling")
     labels = []
     for path in paths:
         require(path.is_absolute(), "absolute path")
@@ -142,12 +144,14 @@ def replay(root):
     log = build.stderr.decode()
     search(log, include)
     frontend(log, include, False)
+    truncated = END + START + log.partition(START)[2].partition(END)[0]
+    reject("search markers", search, truncated, include)
     reject("frontend flags", frontend, log.replace("-march=x86-64 ", "-march=native "), include, False)
     names("build.d", stage)
     pin("probe", Path.cwd() / "probe",
         "57c35b1c3767e50da029f877b4071db93821fadda38787bc1c6fa64efb800e8f")
     print(f"F03 verified {len(headers)} headers, {len(pre.stdout.splitlines())} macro lines,"
-          " worker hash and five rejections")
+          " worker hash and six rejections")
 
 
 if __name__ == "__main__":
