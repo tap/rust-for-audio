@@ -19,6 +19,7 @@ Follow one offline Cargo project in order. These are Phase 0 teaching trials.
 2. [I.05–08 · PCM counts, WAV rendering and buffers](foundations/FRAMES.md)
 3. [I.09–12 · Ownership, borrowing, slices and lifetimes](foundations/BORROWS.md)
 4. [I.13–16 · Oscillator state, note events, file errors and closures](foundations/STATE.md)
+5. [I.17–20 · Iteration, stage traits, generic runners and typed ports](foundations/STAGES.md)
 
 The [two-page gain sample](book/volume-1/src/gain.md) tests the publishing
 process separately. The [local build](tools/README.md#replay) produces

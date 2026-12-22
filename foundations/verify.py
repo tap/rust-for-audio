@@ -1,4 +1,4 @@
-"""Replay the I.01–16 trial in one fresh Cargo project, or check printed values."""
+"""Replay the I.01–20 trial in one fresh Cargo project, or check printed values."""
 
 import json
 from pathlib import Path
@@ -46,6 +46,17 @@ def envelope_trace(samples):
 GOALS.update(phase=f"split {CYCLE4} ends 0\n" + FULL, note=NOTE + "idle 0\n",
              recover=READ + "saved false\n",
              envelope=envelope_trace("[0.125, -0.125, -0.125, 0.125]"))
+
+
+METER = ("symmetric (0.5, 0.5)\nasymmetric (0.5, 0.3952847)\n"
+         "centered [0.125, -0.125]\nframes 2 mix ")
+POLE = "[0.125, 0.09375, 0.0703125]"
+STAGE = f"gain [0.5, 0.0, 0.0]\nsilent 0\nsplit {POLE} whole {POLE}\ncleared "
+TAIL = " continued 0.052734375\n"
+LEVELS = "levels [0.5, 0.25, 0.125]\nover "
+GOALS.update(meter="visits 2\n" + METER + "[0.0, 0.0]\n",
+             stage=STAGE + "0" + TAIL, runner=f"out {POLE} state 0.0703125\n",
+             port=LEVELS + "[true, false, false]\n")
 
 
 def measurements(directory, shifted=False):
@@ -336,6 +347,49 @@ def replay(project):
          envelope.replace("0.5_f32", "0.25_f32"),
          envelope_trace("[0.125, -0.0625, -0.125, 0.0625]"))
     challenge("envelope")
+
+    count = "    let count = audio.len();\n"
+    mix = """    let mix: Vec<f32> = audio
+        .into_iter()
+        .zip(inverse)
+        .map(|(a, b)| 0.5 * (a + b))
+        .collect();
+"""
+    meter = repair("consumed", "meter", "E0382",
+                   [(False, 40, 10, 21), (True, 44, 17, 22), (False, 26, 9, 14)],
+                   mix + count, count + mix)
+    counted = listing("answers/meter.rs", "meter")
+    task("meter", meter, "visits 0\n" + METER + "[0.0, 0.0]\n",
+         counted.replace("-*x", "*x"), "visits 2\n" + METER + "[-0.5, 0.25]\n")
+    challenge("meter")
+
+    gain_impl = """impl Stage for Gain {
+    fn tick(&mut self, x: f32) -> f32 {
+        self.0 * x
+    }
+}"""
+    stage = repair("missing", "stage", "E0046", [(True, 9, 1, 20), (False, 3, 5, 39)],
+                   "impl Stage for Gain {}", gain_impl)
+    clear = listing("answers/stage.rs", "stage")
+    task("stage", stage, STAGE + "0.052734375" + TAIL,
+         clear.replace("self.y = 0.0;", "self.y = 0.5;"), STAGE + "0.375" + TAIL)
+    challenge("stage")
+
+    runner = repair("unbound", "runner", "E0599", [(True, 28, 20, 24)],
+                    "stage: &mut S, block: &mut [f32]) {",
+                    "stage: &mut S, block: &mut [f32])\nwhere\n    S: Stage,\n{")
+    chain = listing("answers/runner.rs", "runner")
+    task("runner", runner, "out [0.25, 0.0, 0.0] state 0\n",
+         chain.replace("run(first, block);\n    run(second, block);",
+                       "run(second, block);\n    run(first, block);"),
+         f"out {POLE} state 0.140625\n")
+    challenge("runner")
+
+    port = repair("mismatch", "port", "E0271", [(True, 40, 18, 49)],
+                  "route(audio.iter(),", "route(audio,")
+    task("port", port, LEVELS + "[true, true, false]\n", port.replace("x >=", "x <"),
+         LEVELS + "[false, false, true]\n")
+    challenge("port")
 
     require((project / "Cargo.lock").read_bytes() == lock, "lock changed")
 
