@@ -12,6 +12,9 @@ collect this evidence. The offline Python checker can detect inconsistent
 records. It cannot authenticate a target, identify fabricated measurements,
 establish instrument coverage or certify a deadline.
 
+The [manual pacing lab](lab/README.md) exercises a narrower capture path.
+Its raw CSV and summary cannot satisfy this protocol.
+
 ## Prepare and freeze the plan
 
 1. Complete F05 and independent bounded-work, ownership, arithmetic and
