@@ -14,6 +14,9 @@ ahead-of-time C arithmetic check and a separate symbolic cleanup model.
 The [shared data page experiment](SEALS.md) checks whether a retained
 writer can change a read-only view after new writes are restricted.
 
+The [two-reader stop experiment](QUIESCENCE.md) checks that finishing one
+generation leaves the other reader and its state intact.
+
 ## Replay
 
 From the repository root in Bash on Linux with procfs and CPython 3.12.14 on PATH, run the following offline. Only the standard library is used. No dependency installation, device, root access, Catenae checkout or LLVM toolchain is needed. The only writable storage required for the test is a private temporary directory. For isolated replay copy just these two Python files into an empty directory and run the same command there without the path prefix.
