@@ -66,7 +66,12 @@ int main(void) {
     require(munmap((void *)alias, SIZE) == 0, "remove last writer");
 
     int final = F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL;
-    require(fcntl(second, F_ADD_SEALS, final) == 0, "seal backing file");
+    int status = fcntl(second, F_ADD_SEALS, final);
+    if (status == -1) {
+        require(errno == EBUSY, "unexpected seal error");
+        require(0, "writer still busy");
+    }
+    require(status == 0, "seal return value");
     const int required = F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL
                          | F_SEAL_EXEC | F_SEAL_FUTURE_WRITE;
     require((seals(second) & required) == required, "verify all final seals");

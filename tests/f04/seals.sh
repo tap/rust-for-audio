@@ -33,8 +33,11 @@ reject() {
     cmp expected err
 }
 sed '/"remove last writer"/d' seals.c >retained.c
-reject retained 'seal backing file'
+reject retained 'writer still busy'
+# An invalid seal argument with the same writer still present must fail differently.
+sed 's/F_ADD_SEALS, final)/F_ADD_SEALS, final | 0x40000000)/' retained.c >invalid.c
+reject invalid 'unexpected seal error'
 sed 's/int final = F_SEAL_WRITE | /int final = /' seals.c >weak.c
 reject weak 'verify all final seals'
 echo 'F04 retained writer and incomplete seal rejected'
-sha256sum "$here/seals.sh" seals.c seals retained weak
+sha256sum "$here/seals.sh" seals.c seals retained invalid weak
