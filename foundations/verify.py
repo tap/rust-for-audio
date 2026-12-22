@@ -1,9 +1,11 @@
-"""Replay the I.01–04 trial in one fresh Cargo project, or check printed values."""
+"""Replay the I.01–08 trial in one fresh Cargo project, or check printed values."""
 
 import json
 from pathlib import Path
 import subprocess
+import struct
 import sys
+import wave
 import tempfile
 import tomllib
 
@@ -12,6 +14,30 @@ CARGO = ["cargo", "+1.88.0"]
 FLAGS = ["--locked", "--offline", "--bin", "tone"]
 GOALS = {"sample": "0.500000\n", "gain": "dry 0.250000\nprobe -0.031250\nwet 0.062500\n"}
 
+COUNTS = "frames 1 counts 8192 2048\n"
+CYCLE = "frame 0 0.000000\nframe 1 0.062500\nframe 2 0.000000\nframe 3 -0.062500\n"
+FIFTH = "frame 4 0.000000\n"
+PEAK = "peak 0.062500 at 1\n"
+GOALS.update(units=COUNTS + "fits false cast -32768\nHz 880.000\n",
+             shape="shaped -0.125000\n", buffer=CYCLE + FIFTH + PEAK)
+
+
+def measurements(directory, shifted=False):
+    def read(name):
+        with wave.open(str(directory / name), "rb") as stream:
+            require((stream.getnchannels(), stream.getsampwidth(), stream.getframerate())
+                    == (1, 2, 48000), name)
+            frames = stream.getnframes()
+            require(frames in (480, 960), name)
+            return struct.unpack(f"<{frames}h", stream.readframes(frames))
+
+    raw = read("tone.wav")
+    peak = raw[0 if shifted else 1]
+    cycle = (peak, 0, -peak, 0) if shifted else (0, peak, 0, -peak)
+    require(peak in (2048, 4096) and raw == cycle * (len(raw) // 4), "raw PCM")
+    require(read("gate.wav") == (0, *raw[1:-1], 0), "gated PCM")
+    return len(raw), peak
+
 
 def require(condition, message):
     if not condition:
@@ -19,9 +45,11 @@ def require(condition, message):
 
 
 def replay(project):
-    def cargo(*args, expected=0):
+    def cargo(*args, expected=0, failure=None):
         result = subprocess.run(CARGO + list(args), cwd=project, text=True, capture_output=True)
         require(result.returncode == expected, f"{args}\n{result.stdout}{result.stderr}")
+        if failure:
+            require(failure in result.stderr, result.stderr)
         return result.stdout
 
     main = project / "src/main.rs"
@@ -44,14 +72,20 @@ def replay(project):
                 and source.count(begin) == source.count(end) == 1, path)
         return source
 
-    def observe(source, expected):
+    def observe(source, expected, trace=None, shifted=False):
         main.write_text(source)
         cargo("fmt", "--all", "--", "--check")
         cargo("check", "--all-targets", "--offline", "--locked")
         cargo("clippy", "--all-targets", "--offline", "--locked", "--", "-D", "warnings")
         cargo("test", *FLAGS)
         for profile in ([], ["--release"]):
+            if trace:
+                require(not list((project / "out").iterdir()), "stale output")
             output = cargo("run", *FLAGS, *profile)
+            if trace:
+                require(measurements(project / "out", shifted) == trace, "unexpected WAV")
+                for name in ("tone.wav", "gate.wav"):
+                    (project / "out" / name).unlink()
             require(output == expected, f"expected {expected!r}, got {output!r}")
         return output
 
@@ -85,6 +119,60 @@ def replay(project):
     task("gain", fixed, "dry 0.250000\nprobe -0.125000\nwet 0.125000\n",
          fixed.replace("gain = 0.5;", "gain = 0.25;"),
          "dry 0.250000\nprobe -0.062500\nwet 0.062500\n")
+    units = listing("units.rs", "units")
+    task("units", units, COUNTS + "fits true cast 32767\nHz 440.000\n",
+         units.replace("32_767", "32_768"), COUNTS + "fits false cast -32768\nHz 440.000\n")
+
+    broken = listing("semicolon.rs", "shape")
+    shape = listing("shape.rs", "shape")
+    require(broken == shape.replace("x * x * x\n", "x * x * x;\n"), "E0308 repair drift")
+    main.write_text(broken)
+    diagnostics = cargo("check", *FLAGS, "--message-format=json", expected=101)
+    messages = [json.loads(line) for line in diagnostics.splitlines()]
+    errors = [r["message"] for r in messages if r["reason"] == "compiler-message"
+              and r["message"]["level"] == "error"]
+    require(len(errors) == 1 and (errors[0]["code"] or {}).get("code") == "E0308", diagnostics)
+    spans = [(s["file_name"], s["line_start"], s["line_end"], s["column_start"], s["column_end"])
+             for s in errors[0]["spans"] if s["is_primary"]]
+    require(spans == [("src/main.rs", 2, 2, 21, 24)], diagnostics)
+    main.write_text(shape)
+    cargo("check", *FLAGS, "--message-format=json")
+    task("shape", shape, "shaped 0.125000\n", shape.replace("shape(0.5)", "shape(0.0)"),
+         "shaped 0.000000\n")
+
+    writer = PACKET.parent / "pilot/guide/writer.rs"
+    (project / "src/writer.rs").write_bytes(writer.read_bytes())
+    render = listing("render.rs", "render")
+    main.write_text(render)
+    cargo("run", *FLAGS, expected=101, failure="create fresh output file: Os { code: 2,")
+    require(not (project / "out").exists(), "missing-directory control")
+    (project / "out").mkdir()
+    for source, trace in [
+        (render, (480, 4096)),
+        (render.replace("480_u32", "960_u32"), (960, 4096)),
+        (listing("answers/render.rs", "render"), (960, 2048)),
+    ]:
+        observe(source, "", trace)
+    # Challenge the first gate at a phase where the raw first sample is nonzero.
+    solution = listing("answers/render.rs", "render")
+    shifted = solution.replace("(i % 4)", "((i + 1) % 4)")
+    require(shifted != solution, "phase control drift")
+    observe(shifted, "", (960, 2048), shifted=True)
+    print("I.07 missing directory, raw and gated PCM and wrong gain passed")
+
+    past = listing("past_end.rs", "buffer")
+    buffer = listing("buffer.rs", "buffer")
+    require(past == buffer.replace("i == audio.len()", "i > audio.len()"), "index repair drift")
+    main.write_text(past)
+    cargo("run", *FLAGS, expected=101,
+          failure="index out of bounds: the len is 4 but the index is 4")
+    task("buffer", buffer, CYCLE + PEAK, buffer.replace("4_usize", "5_usize").replace(
+        "> peak.0", ">= peak.0"), CYCLE + FIFTH + "peak 0.062500 at 3\n")
+    # A signed maximum and the absolute peak disagree on this second stimulus.
+    solution = listing("answers/buffer.rs", "buffer")
+    observe(solution.replace("-0.0625]", "-0.125]"),
+            CYCLE.replace("-0.062500", "-0.125000") + FIFTH + "peak 0.125000 at 3\n")
+    main.write_text(solution)
     require((project / "Cargo.lock").read_bytes() == lock, "lock changed")
 
 
@@ -94,7 +182,10 @@ if __name__ == "__main__":
             subprocess.run(CARGO + ["new", "--bin", "--edition", "2024", "--vcs", "none",
                                     "--offline", "tone"], cwd=temp, check=True)
             replay(Path(temp) / "tone")
+    elif sys.argv[1:] == ["render"]:
+        require(measurements(Path("out")) == (960, 2048), "check duration and gain")
+        print("Both WAV files match.")
     else:
-        require(len(sys.argv) == 2 and sys.argv[1] in GOALS, "use sample or gain")
+        require(len(sys.argv) == 2 and sys.argv[1] in GOALS, "choose sample, gain, units, shape, render or buffer")
         require(sys.stdin.read() == GOALS[sys.argv[1]], "Output differs. Revisit your prediction.")
         print("Output matches. Explain the edit before moving on.")

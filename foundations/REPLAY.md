@@ -51,3 +51,45 @@ With correct output on disk both revised commands returned 101 and
 printed no checker success message. This diagnostic mutation belongs
 to verification only. Online installation, editor setup, other hosts
 and new human trials remain untested.
+
+## Continuous extension through I.08
+
+2026-12-21 UTC. Sources and checker at
+`58301e0b1dcb2ca463961378e63eefb79b3048be`, base `3698042`, same
+toolchain and host above. From the checkout root after setup run
+`python3 foundations/verify.py`. The earlier trial now continues
+in the same generated package through [I.05–08](FRAMES.md). At I.07 it
+copies the [supplied writer](../pilot/guide/writer.rs) beside the entry
+point. Writer SHA-256
+`8006aca4d0ba9e8c835776d64c414c58fa1dff6dada114c2f09d3aa993fbe9ce`.
+
+The full verifier exited 0. V01–04 ran as above on each runnable
+starter, wrong edit and answer. The V05 listing anchors below enclose
+each entire source. Terminal values are formatted observations.
+V08 compares every decoded 16-bit PCM count against an independent
+four-value cycle and checks both endpoints and the interior of the
+gated file. No device, playback, publication or new learner trial.
+
+| Task and class | Source and anchor | Observed controls |
+|---|---|---|
+| U runnable | [starter](units.rs) and [answer](answers/units.rs), `units` | 32,767 accepted, 32,768 rejected with cast −32,768. Changing just the integer left 440 Hz, failing the 880 Hz goal. |
+| W compile-fail | [failure](semicolon.rs), `shape` | V06 exit 101 with sole E0308 primary at 2:21–24 in `src/main.rs`. Removing only the trailing semicolon restored the same locked offline JSON check. |
+| W runnable | [repair](shape.rs) and [answer](answers/shape.rs), `shape` | +0.125 and wrong zero differed from required −0.125. |
+| T runnable | [starter](render.rs) and [answer](answers/render.rs), `render` | Missing directory caused creation failure. After repair, 480 and 960 frames with peak 4,096 both differed from 960 with peak 2,048. |
+| B runtime failure | [bad bound](past_end.rs), `buffer` | Exit 101 at index 4 with length 4. Changing only the stop comparison repaired it. |
+| B runnable | [repair](buffer.rs) and [answer](answers/buffer.rs), `buffer` | Four frames and a five-frame variant selecting the last tied peak (index 3) differed from five frames with first peak at 1. |
+
+Two checks challenge the supplied answers separately. The learner
+commands use only the requested stimuli. Inspect the edits as well.
+
+- **AUD-I07-GATE-01.** Shift phase by one frame to put +2,048 at the
+  raw opening. The gated opening must still equal zero. The normal
+  phase supplies a nonzero final sample.
+- **AUD-I08-PEAK-01.** Replace the negative cycle value with −0.125.
+  Require magnitude 0.125 at index 3 to distinguish a signed maximum.
+
+A second fresh Bash replay followed the printed commands and edits
+continuously from I.01 through Task B. Unmodified starters failed their
+respective goals. The edits passed. Repeating the completed render with
+the files still present failed with an existing-file error and left both
+SHA-256 values intact. The manifest and lockfile were unchanged.

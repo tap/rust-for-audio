@@ -173,8 +173,8 @@ cargo +1.88.0 run --locked --offline --bin tone --release > gain.txt && python3 
 
 Which gain is visible at each print? Explain why assignment and shadowing
 are different. Compare the [worked answers](answers/README.md) after
-both attempts. Keep your final project. I.05 will ask how to represent
-a floating-point level as an integer without silently changing its range.
+both attempts. Keep your final project. Continue to [I.05–08](FRAMES.md) in this same shell to represent
+levels in counts, write a tone and fill your first buffer.
 
 [Replay notes and boundaries](REPLAY.md) · [Cargo targets](https://doc.rust-lang.org/cargo/reference/cargo-targets.html)
 · [Float methods](https://doc.rust-lang.org/1.88.0/std/primitive.f32.html#method.sin)
