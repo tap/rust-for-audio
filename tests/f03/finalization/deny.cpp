@@ -31,7 +31,14 @@ struct TrialState final : ObjectLinkingLayer::Plugin {
     JITDylib *owner = nullptr;
     unsigned starts = 0, loaded = 0, denied = 0, failed = 0, destroyed = 0;
 
+    ResourceKey expected = 0;
+    unsigned removed = 0;
+
     void notifyLoaded(MaterializationResponsibility &mr) override {
+        ExitOnError checked;
+        checked(mr.withResourceKeyDo([&](ResourceKey actual) {
+            check(actual == expected, "wrong tracker");
+        }));
         check(&mr.getTargetJITDylib() == owner && ++loaded == starts, "loaded");
     }
     Error notifyEmitted(MaterializationResponsibility &) override {
@@ -42,7 +49,10 @@ struct TrialState final : ObjectLinkingLayer::Plugin {
         check(&mr.getTargetJITDylib() == owner && ++failed == denied, "failure");
         return Error::success();
     }
-    Error notifyRemovingResources(JITDylib &, ResourceKey) override {
+    Error notifyRemovingResources(JITDylib &jd, ResourceKey key) override {
+        // End-session cleanup may remove additional, empty default trackers.
+        if (owner)
+            check(owner == &jd && key == expected && ++removed == destroyed, "wrong removal");
         return Error::success();
     }
     void notifyTransferringResources(JITDylib &, ResourceKey, ResourceKey) override {
@@ -177,7 +187,9 @@ void refuseFinalization(llvm::StringRef first, llvm::StringRef second) {
     for (unsigned i = 0; i < 2; ++i) {
         auto &jd = *dylibs[i];
         const std::string generation = i == 0 ? "g1" : "g2";
+        // The tracker stays live through this one synchronous lookup and removal.
         state->owner = &jd;
+        checked(trackers[i]->withResourceKeyDo([&](ResourceKey key) { state->expected = key; }));
         auto result = session.lookup({&jd}, "process");
         check(!result, "entry returned");
         handleAllErrors(result.takeError(), [&](const FailedToMaterialize &failure) {
@@ -189,7 +201,9 @@ void refuseFinalization(llvm::StringRef first, llvm::StringRef second) {
               errors.size() == i + 1 && errors.back() == "F03 no finalization " + generation,
               "failure and destruction");
         checked(trackers[i]->remove());
-        check(trackers[i]->isDefunct(), "tracker still active");
+        check(trackers[i]->isDefunct() && state->removed == i + 1, "tracker still active");
+        state->owner = nullptr;
+        state->expected = 0;
         missing(session, jd);
         outs() << generation << " denied, destroyed, removed, absent\n";
     }

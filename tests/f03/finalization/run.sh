@@ -37,14 +37,20 @@ echo '} // namespace' >>validator.inc
 cp "$here/deny.cpp" .
 compiler=(env -i PATH=/usr/bin:/bin TMPDIR="$work" g++ -std=c++17 -march=x86-64 -O0
           -Wall -Wextra -Werror -isystem "$root/include")
-"${compiler[@]}" driver.cpp inspect.cpp deny.cpp \
-    ./libclang-cpp.so.19.1 ./libLLVM.so.19.1 -o finalization
-sha256sum "$here/run.sh" driver.cpp validator.inc deny.cpp finalization
-
-status=0
-env -i LD_LIBRARY_PATH="$work" /usr/bin/timeout -s KILL 10 \
-    /usr/bin/prlimit --as=536870912 --cpu=5 --fsize=8192 --core=0 -- ./finalization \
-    </dev/null >stdout 2>stderr || status=$?
+"${compiler[@]}" -c driver.cpp inspect.cpp
+build() {
+    "${compiler[@]}" driver.o inspect.o "$1.cpp" \
+        ./libclang-cpp.so.19.1 ./libLLVM.so.19.1 -o "$1"
+}
+run() {
+    status=0
+    env -i LD_LIBRARY_PATH="$work" /usr/bin/timeout -s KILL 10 \
+        /usr/bin/prlimit --as=536870912 --cpu=5 --fsize=8192 --core=0 -- "./$1" \
+        </dev/null >stdout 2>stderr || status=$?
+}
+build deny
+sha256sum "$here/run.sh" driver.cpp validator.inc deny.cpp deny
+run deny
 cat stderr >&2
 cat stdout
 if [[ $status != 0 ]]; then exit "$status"; fi
@@ -63,4 +69,13 @@ if complete early || complete repeated || complete missing; then
     echo 'Unexpected transcript acceptance' >&2
     exit 1
 fi
-echo 'F03 finalization transcript verified'
+# Keep the JITDylib but assign the first object to its other live tracker.
+sed 's/objects.add(trackers\[0\],/objects.add(dylibs[0]->getDefaultResourceTracker(),/' \
+    deny.cpp >wrong.cpp
+build wrong
+run wrong
+test "$status" = 1
+echo 'F03 relocation mismatch: wrong tracker' >expected
+cmp expected stderr
+cmp early stdout
+echo 'F03 finalization transcript and wrong-tracker refusal verified'
