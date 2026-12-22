@@ -196,7 +196,7 @@ cargo +1.88.0 run --locked --offline --bin tone > frame.txt && python3 "$PACKET/
 
 These terminal checks compare output only for the given inputs. Review
 your edits and predictions against the [worked answers](answers/BORROWS.md).
-Keep the same project for I.13, where fields carry state between calls.
+Keep the same project for [I.13–16](STATE.md), where fields carry state between calls.
 
 [Moves and copies](https://doc.rust-lang.org/1.88.0/reference/expressions.html#move-and-copied-types)
 · [Destructors](https://doc.rust-lang.org/1.88.0/reference/destructors.html)
