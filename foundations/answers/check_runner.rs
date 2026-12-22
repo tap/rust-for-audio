@@ -15,4 +15,17 @@ fn preserve_order() {
     chain(&mut pole, &mut Offset, &mut audio);
     assert_eq!(audio, [0.625, 0.625]);
     assert_eq!(pole.y, 0.375);
+
+    // The two stages observe one log. An interleaved runner would write 1,2,1,2.
+    use std::cell::RefCell;
+    struct Record<'a>(u8, &'a RefCell<Vec<u8>>);
+    impl Stage for Record<'_> {
+        fn tick(&mut self, x: f32) -> f32 {
+            self.1.borrow_mut().push(self.0);
+            x
+        }
+    }
+    let log = RefCell::new(Vec::new());
+    chain(&mut Record(1, &log), &mut Record(2, &log), &mut audio);
+    assert_eq!(log.into_inner(), [1, 1, 2, 2]);
 }
