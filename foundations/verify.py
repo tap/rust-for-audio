@@ -1,4 +1,4 @@
-"""Replay the I.01–20 trial in one fresh Cargo project, or check printed values."""
+"""Replay the I.01–26 trial in one fresh Cargo project, or check printed values."""
 
 import json
 from pathlib import Path
@@ -57,6 +57,13 @@ LEVELS = "levels [0.5, 0.25, 0.125]\nover "
 GOALS.update(meter="visits 2\n" + METER + "[0.0, 0.0]\n",
              stage=STAGE + "0" + TAIL, runner=f"out {POLE} state 0.0703125\n",
              port=LEVELS + "[true, false, false]\n")
+
+
+KNOB = "wet 0.375 -0.1875\n"
+FIXED = "fixed 0.0625\n"
+GOALS.update(delay="pulse [0.0, 0.0, 0.5, 0.0]\nwire -0.25\n",
+             rack=FIXED + "first 0.125\nreversed 0.0625\n",
+             shared="held false 0.5 []\nretry true 0.75 [0.75]\n" + KNOB)
 
 
 def measurements(directory, shifted=False):
@@ -391,7 +398,41 @@ def replay(project):
          LEVELS + "[false, false, true]\n")
     challenge("port")
 
+    delay = repair("length", "delay", "E0308",
+                   [(True, 26, 30, 47), (False, 26, 19, 27)],
+                   "Delay::<3>::new()", "Delay::<2>::new()")
+    delayed = listing("answers/delay.rs", "delay")
+    task("delay", delay, "pulse [0.0, 0.5, 0.0, 0.0]\nwire -0.25\n",
+         delayed.replace("let y = self.cells", "let y = 0.5 * self.cells"),
+         "pulse [0.0, 0.0, 0.25, 0.0]\nwire -0.25\n")
+    challenge("delay")
+
+    rack = repair("concrete", "rack", "E0308",
+                  [(True, 35, 36, 47), (False, 35, 27, 35)],
+                  "let clip: Box<Gain>", "let clip: Box<dyn Stage>")
+    routed = listing("answers/rack.rs", "rack")
+    task("rack", rack, FIXED + "first 0.25\nreversed 0.125\n",
+         routed.replace("for stage in stages {", "for stage in stages.iter_mut().rev() {"),
+         FIXED + "first 0.0625\nreversed 0.125\n")
+    challenge("rack")
+
+    shared = repair("moved_knob", "shared", "E0382",
+                    [(False, 28, 17, 21), (True, 33, 23, 27), (False, 24, 9, 13)],
+                    "let meter = knob;", "let meter = Rc::clone(&knob);")
+    updated = listing("answers/shared.rs", "shared")
+    task("shared", shared, "held false 0.25 []\nretry true 0.75 [0.75]\n" + KNOB,
+         updated.replace("log.push(value)", "log.push(self.gain.get())"),
+         "held false 0.5 []\nretry true 0.75 [0.5]\n" + KNOB)
+    challenge("shared")
+
     require((project / "Cargo.lock").read_bytes() == lock, "lock changed")
+    # I.24 changes the package graph for the first time.
+    import library_check
+    import harbor_check
+
+    library_check.replay(project)
+    harbor_check.replay(project)
+    print("Volume I complete. All 26 lessons replayed in the same project.")
 
 
 if __name__ == "__main__":

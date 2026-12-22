@@ -17,7 +17,8 @@ from weasyprint import HTML, CSS
 REPO = "https://github.com/tap/rust-for-audio/"
 ROOT = Path("foundations")
 PDF = Path("target/reader/Rust-for-Audio.pdf")
-INDEX = re.compile(r"^\d+\. \[I\.(\d\d)–(\d\d) · .+?\]\(foundations/(\w+\.md)\)$", re.M)
+WEB = PDF.with_suffix(".html")
+INDEX = re.compile(r"^\d+\. \[I\.(\d\d)(?:–(\d\d))? · .+?\]\(foundations/(\w+\.md)\)$", re.M)
 LESSON = re.compile(r"I\.(\d\d) · (.+)")
 
 
@@ -37,7 +38,7 @@ def committed(path, revision):
 
 
 def plan(index, files):
-    groups = INDEX.findall(index)
+    groups = [(start, end or start, name) for start, end, name in INDEX.findall(index)]
     check(groups and groups[0][2] == "README.md", "missing start")
     number = 1
     included = set()
@@ -110,9 +111,10 @@ def book(groups, revision):
         doc, headings = render_module(committed(ROOT / name, revision), start, end, sections, revision)
         for n, title in headings:
             contents.append(f'<a class="toc" href="#lesson{n}"><b>I.{n}</b>{html.escape(title)}</a>')
+        label = f"LESSON &nbsp; I.{start}" if start == end else f"LESSONS &nbsp; I.{start} – {end}"
         modules.append(f'<section id="{sections[name]}"><span class="label">'
-                       f'LESSONS &nbsp; I.{start} – {end}</span>{doc}</section>')
-        for tag in doc.select("h1,h2,p,pre,th,td,li"):
+                       f'{label}</span>{doc}</section>')
+        for tag in doc.select("h1,h2,h3,p,pre,th,td,li"):
             if tag.name == "li" and tag.find("p"):
                 continue  # Loose list items already have paragraph checks.
             checks.append((tag.name, tag.get_text()))
@@ -159,10 +161,16 @@ def verify(pages, checks, revision):
                           f"command lost spacing or wrapped: {line}")
 
 
+def standalone(markup, style):
+    viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    return markup.replace("</head>", f"{viewport}<style>{style}</style></head>", 1)
+
+
 def build(source=None):
     check(PDF.parent.resolve() == Path.cwd() / PDF.parent, "redirected output")
     PDF.parent.mkdir(parents=True, exist_ok=True)
     PDF.unlink(missing_ok=True)
+    WEB.unlink(missing_ok=True)
     builder = run("git", "rev-parse", "HEAD").strip()
     revision = source or builder
     check(re.fullmatch("[0-9a-f]{40}", revision) and
@@ -184,7 +192,10 @@ def build(source=None):
         document.write_pdf(draft)
         pages = run("pdftotext", "-raw", draft, "-").strip().split("\f")
         verify(pages, checks, revision)
+        web = Path(scratch) / WEB.name
+        web.write_text(standalone(markup, style), encoding="utf-8")
         draft.replace(PDF)
+        web.replace(WEB)
     print(f"{PDF} · {revision} · I.01–{groups[-1][1]} · {len(pages)} pages")
     print("SHA-256", hashlib.sha256(PDF.read_bytes()).hexdigest())
 

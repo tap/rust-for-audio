@@ -19,13 +19,18 @@ Sign in to GitHub, open the latest successful run and select
 lesson text below and links to its source files and worked answers.
 [Build it locally](tools/READER.md) if the download has expired.
 
-Follow one offline Cargo project in order. These are Phase 0 teaching trials.
+Follow one Cargo project through all 26 lessons of the Volume I draft.
+Start with an empty directory and finish by rendering *Glass Harbor*,
+a 19.8-second piece for an offline synthesizer.
 
 1. [I.01–04 · Setup, samples and gain](foundations/README.md)
 2. [I.05–08 · PCM counts, WAV rendering and buffers](foundations/FRAMES.md)
 3. [I.09–12 · Ownership, borrowing, slices and lifetimes](foundations/BORROWS.md)
 4. [I.13–16 · Oscillator state, note events, file errors and closures](foundations/STATE.md)
 5. [I.17–20 · Iteration, stage traits, generic runners and typed ports](foundations/STAGES.md)
+6. [I.21–23 · Fixed delays, dynamic racks and shared controls](foundations/EFFECTS.md)
+7. [I.24–25 · A reusable DSP library, tests and plots](foundations/LIBRARY.md)
+8. [I.26 · Glass Harbor, an offline synthesizer](foundations/CAPSTONE.md)
 
 The [two-page gain sample](book/volume-1/src/gain.md) tests the publishing
 process separately. The [local build](tools/README.md#replay) produces

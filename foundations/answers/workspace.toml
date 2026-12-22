@@ -1,0 +1,16 @@
+[package]
+name = "tone"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = ["dsp"]
+resolver = "3"
+
+[dependencies]
+tone_dsp = { path = "dsp", default-features = false }
+
+[features]
+default = ["monitor"]
+monitor = ["tone_dsp/peak"]
+stats = ["tone_dsp/energy"]

@@ -29,8 +29,8 @@ Prerequisites: experienced C++ and DSP, no Rust. Capstone: offline, tested synth
 | I.19 | generics, bounds, where, monomorphization | Generic stage/filter runner |
 | I.20 | associated types, equality bounds, Self | Typed ports and constrained I.17 helper |
 | I.21 | const generics, arrays, value vs type constraints | Fixed-size delay impulse test |
-| I.22 | static vs dynamic dispatch, dyn compatibility | Homogeneous/static vs runtime effects rack |
-| I.23 | Box, Rc, Arc, Cell, RefCell, interior mutability, ownership cost | Shared parameters offline; thread caveats |
+| I.22 | Box, static vs dynamic dispatch, dyn compatibility | Homogeneous/static vs runtime effects rack |
+| I.23 | Rc, Arc, Cell, RefCell, interior mutability, ownership cost | Shared parameters offline; thread caveats |
 | I.24 | modules, visibility, pub, crates, workspaces, cfg, default and additive features | Extract reusable DSP library |
 | I.25 | tests, docs, debugging, format/lint, numerical tolerances | DSP verification suite and generated plots |
 | I.26 | integrated capstone | Render chord progression with events, envelope, filter, delay; reproduce WAV and tests |
@@ -52,6 +52,8 @@ Follow the rows in order. For each listing and exercise, map every new construct
 | I.08–10 | Explain concrete vector type notation, construction, indexing and method borrowing before use. Track storage and ownership through gain. | Formalize receiver selection at I.13 and generic parameters at I.19. | Predict which buffer can still be read and mutate the original by exclusive borrow. |
 | I.11–15 | Return a borrowed slice before introducing a named view. Add fields and receivers before partial moves, then patterns before handling writer failures. | Preview derive expansion's purpose at I.13, revisit the trait at I.18. | Identify the input governing a returned borrow and recover from a write failure. |
 | I.16–20 | Trace closure captures and a loop first. At I.17 label Item concretely for a sample vector, then teach traits, generic callers and associated types in order. | Preview callable and iterator trait names only. Defer bounds and associated-type equality to I.19–20. | Predict shared, exclusive and consuming iteration and source reuse. At I.20 test a constrained helper and a rejected item mismatch. |
+| I.21–23 | Trace a circular array first. Introduce Box as the exclusive owner of a stage before building a dynamic rack. Compare shared ownership and interior mutability at I.23. | Use supplied trait object construction and single-threaded controls. Defer threaded communication to II.10. | Predict impulse positions, reorder the rack and distinguish a shared knob from a copy. |
+| I.24–26 | Extract the filter and delay into a local crate. Read the feature graph, write a tolerance check and inspect an impulse plot before assembling the score. | Use the supplied writer and note scheduler. Keep file I/O and allocation offline. | Explain the first delayed sample, carry state across bars, render a verified WAV and change only the last note. |
 
 ## Volume II — Composable Audio Systems (20 lessons)
 
