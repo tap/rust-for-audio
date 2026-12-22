@@ -1,4 +1,4 @@
-"""Replay the I.01–12 trial in one fresh Cargo project, or check printed values."""
+"""Replay the I.01–16 trial in one fresh Cargo project, or check printed values."""
 
 import json
 from pathlib import Path
@@ -30,6 +30,22 @@ GOALS.update(owner=OWNER + "0.03125\n", borrow=BORROW + "0.25 -0.125\nempty 0\n"
              planes=PLANES + "left [0.5, 0.25] right [0.0, 0.0]\n"
              "odd false retained [0.5, 0.25, 0.0, 0.0]\n",
              frame=FRAME + "[0.25, -0.5]\n")
+
+
+CYCLE4 = "[0.0, 0.125, 0.25, 0.375]"
+FULL = f"full ends 0\nfull {CYCLE4}\n"
+ON = "on 69 0.125\n"
+NOTE = ON + "other -0.25\noff 0\n"
+READ = "frames 960 peak 2048\n"
+
+
+def envelope_trace(samples):
+    return f"frames 4 split {samples}\nlength 4 4\nwhole {samples}\n"
+
+
+GOALS.update(phase=f"split {CYCLE4} ends 0\n" + FULL, note=NOTE + "idle 0\n",
+             recover=READ + "saved false\n",
+             envelope=envelope_trace("[0.125, -0.125, -0.125, 0.125]"))
 
 
 def measurements(directory, shifted=False):
@@ -211,6 +227,15 @@ def replay(project):
         cargo("clippy", "--all-targets", "--offline", "--locked", "--", "-D", "warnings")
         for profile in ([], ["--release"]):
             require("1 passed; 0 failed" in cargo("test", *FLAGS, *profile), "missing challenge")
+            if name == "recover":
+                # Inspect a fresh copy independently before clearing this disposable test output.
+                copy = project / "out/copy.wav"
+                with wave.open(str(copy), "rb") as wav:
+                    require((wav.getnchannels(), wav.getframerate(), wav.getsampwidth(),
+                             wav.getnframes()) == (1, 48000, 2, 3), "fresh copy format")
+                    require(wav.readframes(3) == struct.pack("<3h", -32768, 0, 32767), "copy PCM")
+                require(copy.stat().st_size == 50, "copy length")
+                copy.unlink()
         main.write_text(source)
 
     owner = repair("moved", "owner", "E0382",
@@ -241,6 +266,62 @@ def replay(project):
     task("frame", frame, FRAME + "[0.5, -0.25]\n",
          frame.replace("first(program)", "first(&program[1..])"), FRAME + "[-0.25, 0.25]\n")
     challenge("frame")
+
+    phase = repair("partial", "phase", "E0382", [(False, 60, 17, 30), (True, 63, 27, 32)],
+                   "split.finish()", "full.finish()")
+    task("phase", phase, "split [0.0, 0.125, 0.0, 0.125] ends 0.5\n" + FULL,
+         phase.replace("osc.phase = 0.0;", "osc.phase = 0.25;"),
+         f"split [0.0, 0.125, 0.125, 0.25] ends 0.75\nfull ends 0.25\nfull {CYCLE4}\n")
+    challenge("phase")
+
+    ramp = "        Wave::Ramp => 0.5 * phase,\n"
+    square = """        Wave::Square => {
+            if phase < 0.5 {
+                0.25
+            } else {
+                -0.25
+            }
+        }
+"""
+    note = repair("incomplete", "note", "E0004", [(True, 13, 11, 15)], ramp, ramp + square)
+    task("note", note, NOTE + "idle 0.125\n", note.replace("note !=", "note =="),
+         ON + "other 0\noff -0.25\nidle 0\n")
+    challenge("note")
+
+    # Recreate the same I.07 outputs cleared between rendering controls.
+    main.write_text(listing("answers/render.rs", "render"))
+    cargo("run", *FLAGS)
+    require(measurements(project / "out") == (960, 2048), "I.07 handoff")
+    gate = project / "out/gate.wav"
+    original = gate.read_bytes()
+    (project / "src/pcm.rs").write_text(listing("pcm.rs", "pcm"))
+    recover = listing("recover.rs", "recover")
+    task("recover", recover, READ + "write AlreadyExists\n",
+         recover.replace("pcm::save(path, samples)?;", "let _ = pcm::save(path, samples);"),
+         READ + "saved true\n")
+    challenge("recover")
+    require(gate.read_bytes() == original, "existing output changed")
+    gate.unlink()
+    for damaged, reason in [
+        (None, "NotFound"),
+        (original[:-1], "UnexpectedEof"),
+        (original[:22] + b"\x02" + original[23:], "InvalidData"),
+        (original[:40] + b"\xff" * 4 + original[44:], "InvalidData"),
+        (original + b"x", "InvalidData"),
+    ]:
+        if damaged is not None:
+            gate.write_bytes(damaged)
+        for profile in ([], ["--release"]):
+            require(cargo("run", *FLAGS, *profile) == f"read {reason}\n", reason)
+    gate.write_bytes(original)
+    print("I.15 missing, truncated, unsupported, excessive and trailing data rejected")
+
+    envelope = repair("twice", "envelope", "E0382", [(False, 23, 18, 27), (True, 24, 22, 29)],
+                      '    println!("{:?}", deliver());\n', "")
+    task("envelope", envelope, envelope_trace("[0.25, -0.125, -0.25, 0.125]"),
+         envelope.replace("0.5_f32", "0.25_f32"),
+         envelope_trace("[0.125, -0.0625, -0.125, 0.0625]"))
+    challenge("envelope")
 
     require((project / "Cargo.lock").read_bytes() == lock, "lock changed")
 
