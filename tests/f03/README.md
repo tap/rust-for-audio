@@ -46,6 +46,8 @@ apply these limits.
 
 For a separate sample of the actual Linux worker mappings, see the
 [loader replay](LOADER.md). This checks one snapshot after process startup.
+The [loader input trace](INPUTS.md) follows selected file operations
+from worker launch through exit, including startup and late reads.
 
 ## Generated input limits
 
