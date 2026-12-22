@@ -3,8 +3,8 @@
 **R5 · IV.21, IV.26–27, IV.33 · pending ADR 0006 · partial V09/V14.**
 Does a lookup for `process` reach the intended object and fail for
 the intended reason? On one pinned local host, both lookups reached
-our memory manager, both were denied, and removing each tracker made
-the symbol absent. The [target audit](../../../docs/audits/target/REVIEW.md)
+our memory manager and both were denied. After each tracker was removed,
+lookup reported the symbol absent. The [target audit](../../../docs/audits/target/REVIEW.md)
 blockers AUD-TGT-02 and AUD-TGT-03 remain open. Keep the target excluded.
 
 ## Replay
@@ -60,7 +60,9 @@ runtime dependencies. This is no sandbox or dependency closure check.
    Only `SymbolsNotFound` for `process` is acceptable. After session
    shutdown require two requests and two reports in total. The manager
    and reporter state outlive the session. This observation relies on
-   synchronous dispatch.
+   synchronous dispatch. [Materialization failure][core] can itself
+   remove symbols. The final lookup checks absence without identifying
+   which operation removed the symbol.
 
 [core]: https://github.com/llvm/llvm-project/blob/llvmorg-19.1.7/llvm/include/llvm/ExecutionEngine/Orc/Core.h
 [epc]: https://github.com/llvm/llvm-project/blob/llvmorg-19.1.7/llvm/include/llvm/ExecutionEngine/Orc/ExecutorProcessControl.h
