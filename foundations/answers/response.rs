@@ -10,6 +10,9 @@ fn close(actual: f32, target: f32) -> bool {
 #[test]
 fn tolerance_contract() {
     assert!(!close(0.0001, 0.0));
+    assert!(close(1e-7, 0.0));
+    assert!(!close(1.0000001e-7, 0.0));
+    assert!(!close(-1.5e-7, 0.0));
     assert!(close(0.00000005, 0.0));
     assert!(close(0.5000005, 0.5));
     assert!(!close(0.500002, 0.5));
