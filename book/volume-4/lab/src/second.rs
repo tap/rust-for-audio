@@ -24,16 +24,23 @@ fn iv_18_fusion() {
     let x = f32::from_bits(1);
     let mut strict = run("(gain(4)|gain(8))");
     assert_eq!(strict.tick(x).to_bits(), 0);
-    // 3/8 twice is too small to separate roundings on one least unit.
-    // Search for a separating witness for 3/8 followed by 5/8.
+    assert_eq!(strict.replaced, 0);
+
     let mut ordered = run("(gain(3)|gain(5))");
-    let witness = (1..64)
-        .find(|i| {
-            let v = f32::from_bits(*i);
-            ordered.tick(v) != v * (15. / 64.)
-        })
-        .unwrap();
-    println!("first differing input in subnormal units: {witness}");
+    assert_eq!(ordered.tick(1.0), 15.0 / 64.0);
+    let mut witness = None;
+    for i in 1..64 {
+        let v = f32::from_bits(i);
+        let separate = ordered.tick(v).to_bits();
+        let combined = (v * (15.0 / 64.0)).to_bits();
+        if separate != combined {
+            witness = Some((i, separate, combined));
+            break;
+        }
+    }
+    assert_eq!(ordered.replaced, 0);
+    assert_eq!(witness, Some((2, 1, 0)));
+    println!("first differing input, ordered and combined in subnormal units: {witness:?}");
 }
 
 #[test]

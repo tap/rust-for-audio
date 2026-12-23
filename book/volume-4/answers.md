@@ -74,7 +74,9 @@ The total is 369 despite both individual limits passing. Once the individual len
 
 ## IV.18 · A fused loop can keep two roundings
 
-Two units times 3/8 round from ¾ to one. Multiplying by 5/8 rounds back to one. Combining the constants gives 30/64, which rounds to zero. A fused traversal can discard the temporary store and reload while retaining two separately rounded multiplies.
+At +1 FS both paths produce exactly 15/64. One subnormal unit gives zero either way. Two units times 3/8 round from ¾ to one. Multiplying by 5/8 rounds back to one. Combining the constants gives 30/64, which rounds to zero. The first tuple is (2, 1, 0) with zero replacements. In the separate tie check, half a unit rounds to the even count zero.
+
+Reversing the gains preserves the full-scale product but moves the first difference to (6, 2, 1). Six times 5/8 rounds to four, then 4 × 3/8 ties at 1½ and rounds to two. A fused traversal can discard the temporary store and reload while retaining both roundings. Try normal inputs of ±½ and ±1 FS and check for exact outputs of ±15/128 and ±15/64 respectively.
 
 ## IV.19 · How many frames are in a vector?
 
