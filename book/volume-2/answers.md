@@ -161,7 +161,8 @@ minimal tree is the package alone, with no selected features.
 The last response is +¼. Our custom panic handler conflicts with the
 one supplied by the deliberately linked standard library. An executable
 without that handler could accept the dependency. Check the dependency
-graph and final image independently.
+graph and final image independently. An unused dependency can vanish
+from the linked image. It still adds a node to the Cargo graph.
 
 ## II.14 · Change the implementation
 
