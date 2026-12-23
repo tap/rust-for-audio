@@ -10,13 +10,19 @@ def require(ok, what):
         raise ValueError(what)
 
 
+def function_body(ir, name):
+    _, found, tail = ir.partition(f"; fixed::{name}\n")
+    require(found, f"missing {name} body (possibly an alias)")
+    return tail.split("\n}", 1)[0]
+
+
 # ANCHOR: inspection
 def check(ir, asm):
     require('target triple = "x86_64-unknown-linux-gnu"' in ir, "target")
     require('target datalayout = "e-' in ir, "byte order")
-    witness = ir.split("; fixed::witness\n")[1].split("\n}")[0]
+    witness = function_body(ir, "witness")
     require("fmul float" in witness and "fadd float" in witness, "operations")
-    block = ir.split("; fixed::block\n")[1].split("\n}")[0]
+    block = function_body(ir, "block")
     require("fmul <4 x float>" in block and "fmul float" in block, "lanes")
     require(re.search(r"^_ZN5fixed7witness[^\n]*:\n[^:]*mulss[^:]*addss", asm, re.M),
             "scalar sequence")
@@ -33,7 +39,16 @@ with TemporaryDirectory() as target:
                     "lab/kernel/src/lib.rs"], check=True)
     ir = (Path(target) / "fixed.ll").read_text()
     asm = (Path(target) / "fixed.s").read_text()
-    check(ir, asm)
+    try:
+        check(ir, asm)
+    except ValueError as error:
+        raise SystemExit(f"inspection failed: {error}") from None
+    try:
+        check(ir.replace("; fixed::witness\n", ""), asm)
+    except ValueError as error:
+        require(str(error).startswith("missing witness body"), "wrong rejection")
+    else:
+        raise ValueError("missed absent witness body")
     for line in ir.splitlines():
         if line.startswith("target ") or "fmul " in line or "fadd " in line:
             print(line.strip())

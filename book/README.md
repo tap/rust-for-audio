@@ -87,7 +87,13 @@ the collected edition with inline source excerpts and answers.
 The [assembler](../tools/edition.py) checks lesson order, the
 [excerpt manifest](edition/excerpts.tsv), real source anchors, local
 file links, internal targets, shell syntax, print bounds and selectable
-PDF text. It reads the same revision for the two formats. Source
+PDF text and relative indentation. A [separate inventory](../tools/edition_inventory.tsv)
+pins excerpt identities, content hashes, check names and expected
+errors. For compiler failures, the assembler also checks that Rust's
+primary and secondary spans are visible. Review changes to the inventory
+against the companion checks and run those checks separately.
+
+It reads the same revision for the two formats. Source
 excerpts remove only common indentation and blank edge lines. The
 book's blocks of terminal commands are for Bash. Some fail deliberately
 during exercises. Copy from the HTML if your PDF viewer changes spaces.

@@ -54,7 +54,7 @@ In `iv_12_ssa` the local product rounds to one, so subtracting one gives positiv
 
 ## IV.13 · Fix the calling convention before the first call
 
-A narrow versioned bridge can hide context ownership, destruction and LLVM version details. It still needs separate build and compatibility evidence. The linked `scale` returns ⅛. The linked `witness` returns positive zero. Removing the subtraction makes it return one and fails IV.13. IV.12's local arithmetic still passes, though repeating the separate IR inspection would catch the missing addition. Both functions use the C calling convention with mangled Rust names. This typed call requires no external symbol lookup.
+A narrow versioned bridge can hide context ownership, destruction and LLVM version details. It still needs separate build and compatibility evidence. The linked `scale` returns ⅛. The linked `witness` returns positive zero. Removing the subtraction makes it return one and fails IV.13. IV.12's local arithmetic still passes, but the separate IR inspection fails. On the pinned build LLVM can make `witness` an alias of `scale` because the bodies now match. The inspector reports a missing witness body before it can check the addition. Both functions use the C calling convention with mangled Rust names. This typed call requires no external symbol lookup.
 
 ## IV.14 · Can two gain implementations disagree at silence?
 
