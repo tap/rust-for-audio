@@ -11,9 +11,10 @@ The reset discards +½. Two zeros then return two zeros. Without reset,
 the second zero retrieves the impulse. A gain has no previous sample
 to discard, so resetting it leaves its multiplier intact.
 
-Set the monitor multiplier to 0.5. The three levels become +¼, −⅛ and
-0 FS. A quarter-gain edit gives +⅛ on the very first sample. The
-empty slice drives no ticks and requires no special final index.
+Set the monitor multiplier to 0.5. The four levels become +¼, −⅛, 0
+and +1/16 FS. A quarter-gain edit gives +⅛ on the very first sample.
+Stopping one sample early leaves +⅛ at the end and all of −⅜ on
+the one-frame call. The empty slice drives no ticks.
 
 ## II.02 · Order and grouping
 
@@ -56,7 +57,8 @@ values against the first pair of lists.
 
 After validating the count, fill only the suffix beginning at the
 midpoint. Clearing the whole block passes a right-channel silence
-check while destroying the left tags.
+check while destroying the left tags. Starting one slot too late leaves
+−¼ on the right in the two-frame test and +⅛ in the single frame.
 
 ## II.06 · Compare two ratios
 

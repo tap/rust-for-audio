@@ -46,7 +46,11 @@ separate Python oracle in the runner. The additional compiler fixtures
 live in [checks](checks/ports.rs). Each repair is compiled from the
 selected source with the same [grader](exercises/grade.rs). Failures
 in the supplied practice version are intentional. A learner's separate
-copy never participates in the instructor replay.
+copy never participates in the instructor replay. Both the printed
+repair commands and this replay compile the submission with default
+rustc settings and with `-O`, using the debug library in each case.
+Extra II.01 and II.05 controls skip the last mono sample or first
+right sample on just one-frame calls, then just longer calls.
 
 | Task | First faulty behavior | Alternative fault | Desired observation |
 |---|---|---|---|

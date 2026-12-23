@@ -43,6 +43,20 @@ def repairs(directory, library, src, ids, correct, opt):
     print(src.name, *ids, "accepted" if correct else "rejected as predicted", *opt)
 
 
+def boundary_controls(directory, library, opt):
+    # Make each boundary fail independently, even if the other case is correct.
+    solution = Path("exercises/solution.rs").read_text()
+    for condition, label in [("== 1", "one"), ("> 1", "many")]:
+        source = solution.replace(
+            "process(&mut Gain(0.5), input);",
+            f"let n = input.len() - usize::from(input.len() {condition});"
+            "process(&mut Gain(0.5), &mut input[..n]);",
+        ).replace("data[mid..]", f"data[mid + usize::from(mid {condition})..]")
+        wrong = directory / f"skipped_{label}.rs"
+        wrong.write_text(source)
+        repairs(directory, library, wrong, ["01", "05"], False, opt)
+
+
 def mismatch(directory, library, case, code, line, column, old, new):
     file = directory / (case + ".rs")
     text = Path("checks", file.name).read_text()
@@ -162,7 +176,13 @@ def main(directory):
         cargo("build", "--lib")
     if len(args)==2:
         require(number in REPAIRS, "no editable task for that lesson")
-        repairs(directory, library, Path(args[1]), [number], True, [])
+        errors = []
+        for opt in ([], ["-O"]):
+            try:
+                repairs(directory, library, Path(args[1]), [number], True, opt)
+            except SystemExit as error:
+                errors.append(f"{opt or 'debug'}: {error}")
+        require(not errors, "\n".join(errors))
         return
     if all_labs:
         run(*CARGO,"fmt","--all","--","--check",cwd=ENGINE)
@@ -175,6 +195,7 @@ def main(directory):
             report = cargo("test", "--test", "listen", *flags)
             require("20 passed" in report,report)
             print("20 engine probes passed",*flags)
+            boundary_controls(directory, library, ["-O"] if flags else [])
             for src in ["starter.rs","wrong.rs","solution.rs"]:
                 repairs(directory,library,Path("exercises",src),REPAIRS,src=="solution.rs",
                         ["-O"] if flags else [])
