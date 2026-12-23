@@ -104,3 +104,6 @@ does not compile an editor graph into a callable Catenae kernel.
 No generated native calls, live replacement, hardware guarantees,
 distribution rights or release tags are implied. See the
 [roadmap](../docs/ROADMAP.md) for the separate acceptance gates.
+
+See the [integration review](../docs/audits/experiments/collection.md)
+for the independent checks, faults found and retest results.
