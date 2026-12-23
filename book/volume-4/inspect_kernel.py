@@ -1,0 +1,47 @@
+"""Check selected patterns of this pinned Rust fixture only. Never loads the output."""
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+
+
+def require(ok, what):
+    if not ok:
+        raise ValueError(what)
+
+
+# ANCHOR: inspection
+def check(ir, asm):
+    require('target triple = "x86_64-unknown-linux-gnu"' in ir, "target")
+    require('target datalayout = "e-' in ir, "byte order")
+    witness = ir.split("; fixed::witness\n")[1].split("\n}")[0]
+    require("fmul float" in witness and "fadd float" in witness, "operations")
+    block = ir.split("; fixed::block\n")[1].split("\n}")[0]
+    require("fmul <4 x float>" in block and "fmul float" in block, "lanes")
+    require(re.search(r"^_ZN5fixed7witness[^\n]*:\n[^:]*mulss[^:]*addss", asm, re.M),
+            "scalar sequence")
+    require(re.search(r"^_ZN5fixed5block.*?\n\.Lfunc_end", asm, re.M | re.S)
+            and "mulps" in asm, "packed multiply")
+
+
+with TemporaryDirectory() as target:
+    subprocess.run(["rustc", "+1.88.0", "--edition", "2024", "--crate-name", "fixed",
+                    "--crate-type=lib", "-C", "opt-level=3", "-C", "target-cpu=x86-64",
+                    "--emit=llvm-ir,asm", "--out-dir", target,
+                    "lab/kernel/src/lib.rs"], check=True)
+    ir = (Path(target) / "fixed.ll").read_text()
+    asm = (Path(target) / "fixed.s").read_text()
+    check(ir, asm)
+    for line in ir.splitlines():
+        if line.startswith("target ") or "fmul " in line or "fadd " in line:
+            print(line.strip())
+    for line in asm.splitlines():
+        if line.strip().startswith(("mulss", "mulps", "addss")):
+            print(line.strip())
+    try:
+        check(ir.replace("fmul float", "fmul fast float"), asm)
+    except ValueError as error:
+        require(str(error) == "operations", "wrong rejection")
+    else:
+        raise ValueError("missed changed flags")
+# ANCHOR_END: inspection
