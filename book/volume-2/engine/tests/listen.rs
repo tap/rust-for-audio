@@ -323,8 +323,19 @@ fn lab17_peer() {
     let mut b = Plan::prepare(&SCORE).unwrap();
     a.tick(0.5);
     b.tick(-0.25);
+    b.tick(0.5);
     b.reset();
-    assert_eq!(b.tick(0.0), 0.0);
+    assert_eq!([b.tick(0.0), b.tick(0.0)], [0.0, 0.0]);
+    for n in 1..=8 {
+        let mut peer = Plan::prepare(&[Op::Delay(n)]).unwrap();
+        for _ in 0..=n {
+            peer.tick(0.25);
+        }
+        peer.reset();
+        for _ in 0..n {
+            assert_eq!(peer.tick(0.0), 0.0);
+        }
+    }
     assert_eq!(a.tick(0.0), 0.0);
     assert_eq!(a.tick(0.0), 0.25);
     let mut wrong = Plan::prepare(&SCORE).unwrap();

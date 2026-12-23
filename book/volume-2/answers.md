@@ -174,7 +174,8 @@ invalidate a live borrow regardless of how accurately it counted drops.
 ## II.17 · Two histories
 
 A returns 0 and then +¼ after excitation. B returns silence after
-its reset. With one mistaken shared owner, A's first zero after B's
+its reset. Clearing only the first slot leaves a +¼ response at the
+second tick. With one mistaken shared owner, A's first zero after B's
 write would already emit +¼. The mistake advanced A's clock while
 processing B. Identical inputs can conceal cross-routing or a mistaken
 read from a peer at the same position.
