@@ -123,12 +123,15 @@ fn iv_07_slots() {
 }
 #[test]
 fn iv_08_order() {
-    let mut left = build("(gain(-4)|delay(1))");
-    let mut right = build("(delay(1)|gain(-4))");
-    let a = left.render(&X);
-    let b = right.render(&X);
+    let left = checked("(gain(-4)|delay(1))");
+    let right = checked("(delay(1)|gain(-4))");
+    let a = Machine::start(Plan::lower(&left)).render(&X);
+    let b = Machine::start(Plan::lower(&right)).render(&X);
     assert_eq!(a, b);
-    assert_ne!(bits(&a), bits(&b));
+    assert_eq!(a[0].to_bits(), 0x0000_0000);
+    assert_eq!(b[0].to_bits(), 0x8000_0000);
+    assert_eq!(bits(&a), bits(&reference(&left, &X)));
+    assert_eq!(bits(&b), bits(&reference(&right, &X)));
     println!("zero bits {:08x} {:08x}", a[0].to_bits(), b[0].to_bits());
 }
 #[test]

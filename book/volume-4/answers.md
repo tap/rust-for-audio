@@ -32,7 +32,9 @@ The ring ranges are [0,2) and [2,5). Both histories survive the end of every fra
 
 ## IV.08 · Follow the dependence, even through zero
 
-The startup bit patterns are 00000000 and 80000000 in hex. Scaling before storage records ¼, which emerges unchanged. Scaling after the ring stores ½ and uses the new unity gain on emission. The same constant-gain transfer function gives different control timing.
+With negative gain, the first order emits +0 (hex 00000000) and the second emits −0 (80000000). Both then emit −¼. Negative initial history reverses both signs. The first startup assertion fails even though the two sequences still differ in bits.
+
+For the gain change from ½ to unity, scaling before storage records ¼, which emerges unchanged. Scaling after the ring stores ½ and uses the new unity gain on emission. The same constant-gain transfer function gives different control timing.
 
 ## IV.09 · How long does a sample live?
 
