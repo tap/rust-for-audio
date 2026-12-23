@@ -12,8 +12,8 @@ I.12	foundations/dangling.rs	frame	2	5	Expected compiler error
 I.13	foundations/partial.rs	phase	57	64	Expected compiler error
 I.14	foundations/incomplete.rs	note	7	16	Expected compiler error
 I.15	foundations/recover.rs	recover	5	8	Starter
-I.16	foundations/twice.rs	envelope	2	9	Expected compiler error
-I.17	foundations/consumed.rs	meter	38	45	Expected compiler error
+I.16	foundations/twice.rs	envelope	17	25	Expected compiler error
+I.17	foundations/consumed.rs	meter	26	45	Expected compiler error
 I.18	foundations/missing.rs	stage	2	9	Expected compiler error
 I.19	foundations/unbound.rs	runner	26	30	Expected compiler error
 I.20	foundations/mismatch.rs	port	30	44	Expected compiler error

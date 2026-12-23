@@ -5,6 +5,10 @@ import hashlib
 import html
 import io
 import math
+import json
+from itertools import groupby
+from collections import deque
+import xml.etree.ElementTree as ET
 import tarfile
 from pathlib import Path
 import posixpath
@@ -79,6 +83,77 @@ def excerpt(text, row):
     return textwrap.dedent("\n".join(lines[start - 1:stop])).strip("\n")
 
 
+def verify_diagnostic(row, source, expected):
+    """Compile the pinned standalone failure and require every conflicting use in view."""
+    with TemporaryDirectory() as out:
+        result = subprocess.run(
+            ["rustc", "+1.88.0", "--edition=2024", "--error-format=json",
+             "--emit=metadata", "--out-dir", out, "-"],
+            text=True, input=source, capture_output=True)
+    errors = [msg for msg in map(json.loads, result.stderr.splitlines())
+              if msg["level"] == "error" and (msg["code"] or msg["spans"])]
+    check(result.returncode == 1 and len(errors) == 1 and
+          (errors[0]["code"] or {}).get("code") == expected,
+          f"wrong diagnostic for {row['lesson']}")
+    spans = errors[0]["spans"]
+    check(any(s["is_primary"] for s in spans) and all(
+        s["file_name"] == "<anon>" and int(row["begin"]) <= s["line_start"]
+        <= s["line_end"] <= int(row["end"]) for s in spans),
+        f"diagnostic outside excerpt {row['lesson']}")
+
+
+def verify_inventory(rows, inventory, data):
+    check(set(rows) == set(inventory), "missing or unexpected listing ID")
+    for lesson, spec in inventory.items():
+        row = rows[lesson]
+        check((row["file"], row["anchor"], row["role"]) ==
+              (spec["path"], spec["anchor"], spec["class"]), f"listing identity {lesson}")
+        check(data.get(spec["fixture"], "").count(spec["check"]) == 1,
+              f"missing or ambiguous test for {lesson}")
+        text = data[row["file"]]
+        digest = hashlib.sha256(excerpt(text, row).encode()).hexdigest()
+        check(digest == spec["sha256"], f"wrong excerpt for {lesson}")
+        check((row["role"] == "Expected compiler error") == (spec["error"] != "-"),
+              f"missing diagnostic classification {lesson}")
+
+
+def code_positions(pdf):
+    # Raw text loses leading spaces. Poppler's word boxes preserve the
+    # indentation independently of the terminal width used by -layout.
+    xml = ET.fromstring(run("pdftotext", "-bbox", pdf, "-"))
+    for page in xml.findall(".//{*}page"):
+        for _, group in groupby(page.findall(".//{*}word"), key=lambda w: w.get("yMin")):
+            words = list(group)
+            word = words[0]
+            x = float(word.get("xMin"))
+            pitch = (float(word.get("xMax")) - x) / len(word.text)
+            yield "".join(w.text for w in words), x, pitch
+
+
+def check_layout(checks, positions):
+    # Ignore blank rows and the shared left margin, never relative indentation.
+    rows = deque(positions)
+    for kind, source in checks:
+        if kind != "pre":
+            continue
+        lines = [line for line in source.splitlines() if line.strip()]
+        if not lines:
+            continue
+        tokens = [compact(line) for line in lines]
+        while rows and not all(i < len(rows) and rows[i][0] == word
+                               for i, word in enumerate(tokens)):
+            rows.popleft()
+        check(bool(rows), f"missing PDF block {source[:70]!r}")
+        origin = None
+        for line in lines:
+            _, x, pitch = rows.popleft()
+            indent = len(line) - len(line.lstrip(" "))
+            margin = x - pitch * indent
+            if origin is None:
+                origin = margin
+            check(abs(margin - origin) < 0.3, f"changed indentation {line!r}")
+
+
 def cover(numbers, revision):
     strokes = []
     for i in range(128):
@@ -113,10 +188,14 @@ class Edition:
                                            "book", "foundations", "README.md"])
         with tarfile.open(fileobj=io.BytesIO(archive)) as files:
             self.data = {f.name: files.extractfile(f).read().decode("utf-8") for f in files
-                         if f.isfile() and f.name.endswith((".md", ".tsv", ".rs", ".js"))}
+                         if f.isfile() and f.name.endswith((".md", ".tsv", ".rs", ".js", ".py", ".cjs"))}
         rows = list(csv.DictReader(self.data["book/edition/excerpts.tsv"].splitlines(), delimiter="\t"))
         self.rows = {r["lesson"]: r for r in rows}
         check(len(self.rows) == len(rows), "duplicate excerpt")
+        reference = committed("tools/edition_inventory.tsv", revision)
+        inventory = list(csv.DictReader(reference.splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
+        self.inventory = {r["lesson"]: r for r in inventory}
+        check(len(inventory) == len(self.inventory), "duplicate inventory ID")
         self.used = set()
         for n in numbers:
             roman, title, count, _ = VOLUMES[n]
@@ -184,7 +263,12 @@ class Edition:
                 elif n > 1 and code in self.rows:
                     first = heading.find_next("p")
                     check(first, f"empty chapter {code}")
-                    first.insert_after(self.listing(code))
+                    if code == "III.01":
+                        boundary = doc.find("h2", string="Extend the trace")
+                        check(boundary is not None, "missing desktop introduction")
+                        boundary.insert_before(self.listing(code))
+                    else:
+                        first.insert_after(self.listing(code))
                 text = ESC(heading.get_text()[len(prefix):])
                 links.append(f'<a href="#{heading["id"]}"><b>{code}</b>{text}</a>')
             check(headings and (n == 1 or heading["id"][1:] == key[1:]), f"order {path}")
@@ -198,6 +282,11 @@ class Edition:
         return divider + "".join(chapters)
 
     def build(self):
+        verify_inventory(self.rows, self.inventory, self.data)
+        if 1 in self.numbers:
+            for lesson, spec in self.inventory.items():
+                if spec["error"] != "-":
+                    verify_diagnostic(self.rows[lesson], self.data[spec["path"]], spec["error"])
         parts = [cover(self.numbers, self.rev)]
         parts.append(self.chapter(self.read("book/edition/opening.md"), "intro", "How to read the book"))
         for n in self.numbers:
@@ -262,6 +351,7 @@ def verify(pdf, checks, rev):
                 if line.strip():
                     check(any(actual.strip() == line.strip() for actual in code),
                           f"changed code or command {line!r}")
+    check_layout(checks, code_positions(pdf))
     return len(pages)
 
 

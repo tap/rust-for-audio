@@ -1,0 +1,50 @@
+lesson	path	anchor	class	sha256	fixture	check	error
+I.03	foundations/sample.rs	sample	Starter	dc0cbd37bdbe95565ebbe286ab2878e5ea0f1131c9b9ba9855576f66944cd2bc	foundations/verify.py	task("sample",	-
+I.04	foundations/immutable.rs	gain	Expected compiler error	68287647a678c976db09e6d4305dd9087b87a1525238d65774fa71b91efdfe59	foundations/verify.py	task("gain",	E0384
+I.05	foundations/units.rs	units	Starter	7f4d753a49a578e0978c8e6305af159fa2aab40ca834269f4f5640a9dbbed41f	foundations/verify.py	task("units",	-
+I.06	foundations/semicolon.rs	shape	Expected compiler error	6216e464d833dc827ddc44af33eb2a43e8824ababeaea05160d8e2c1f91b7c99	foundations/verify.py	task("shape",	E0308
+I.07	foundations/render.rs	render	Starter	fcac8df107aa01a1cc63c752c86ba312eff3597c20d5f67b5eb26a2138443f2c	foundations/verify.py	render = listing("render.rs"	-
+I.08	foundations/past_end.rs	buffer	Expected bounds panic	8c7aa992448514030466ee9c5728fdb7473d6b15addb1ec5bd8ae19337a8b6a1	foundations/verify.py	task("buffer",	-
+I.09	foundations/moved.rs	owner	Expected compiler error	4e441acb965549a4e4a3772b7f280633ec34c1c9e50ed2ac18db1cb1bd7d12f8	foundations/verify.py	task("owner",	E0382
+I.10	foundations/overlap.rs	borrow	Expected compiler error	8cd57a2a0a376fdf7c56fe30498705884d4bc91f76325ae31f64fb76d77cb8fe	foundations/verify.py	task("borrow",	E0502
+I.11	foundations/planes.rs	planes	Starter	39eddd1d2701a83ef4f14c1d4153330b1d18ba0c84cff23e58dd9077e8be32ef	foundations/verify.py	task("planes",	-
+I.12	foundations/dangling.rs	frame	Expected compiler error	41cdf1a1a73a8db88ba0f7d7bab46fdf03d3735aec357b0a35edfbc9a13f896b	foundations/verify.py	task("frame",	E0515
+I.13	foundations/partial.rs	phase	Expected compiler error	3f99a9d8b1c83710d91f495d7cb393987d037b647ebf25f0a42109088c78847e	foundations/verify.py	task("phase",	E0382
+I.14	foundations/incomplete.rs	note	Expected compiler error	18ad7297c35a63fbe2e01fb9a401f9d16b55aec50be536fa0b8f5866b80c86b8	foundations/verify.py	task("note",	E0004
+I.15	foundations/recover.rs	recover	Starter	22f7aa0421ea5763c1eac9fab0665963b8a6e35bd546c909914c6214ed4ca079	foundations/verify.py	task("recover",	-
+I.16	foundations/twice.rs	envelope	Expected compiler error	c7800fc732723183ab417130b64fb98c50346c17644d3129f542a1f5d4fea79b	foundations/verify.py	task("envelope",	E0382
+I.17	foundations/consumed.rs	meter	Expected compiler error	27960cc924e25666e62ce41a4625bbe0215bc19fc161732d40059112ff771eac	foundations/verify.py	task("meter",	E0382
+I.18	foundations/missing.rs	stage	Expected compiler error	f9ef106144d49aefa548b3314ebc4a195fde9351cf88a78f724a1d1724e014e0	foundations/verify.py	task("stage",	E0046
+I.19	foundations/unbound.rs	runner	Expected compiler error	ab7b618c4d8dd568bfbeac4068a8dc3ac7d5c1becb8a2e58b06a9d4c80437cce	foundations/verify.py	task("runner",	E0599
+I.20	foundations/mismatch.rs	port	Expected compiler error	366ed33de5b5286dd2323e8b5808182e4d49be62572fd31c6a3c3395a64c27d5	foundations/verify.py	task("port",	E0271
+I.21	foundations/length.rs	delay	Expected compiler error	92c85f296093cf864eba6dea123ce116c78b37eb5e5b1e46fa56b5a825ba6903	foundations/verify.py	task("delay",	E0308
+I.22	foundations/concrete.rs	rack	Expected compiler error	6b5d51a56fe6901ff20f75100983da6eefe2f22ce6e597cb99dbdc20f128841d	foundations/verify.py	task("rack",	E0308
+I.23	foundations/moved_knob.rs	shared	Expected compiler error	54fb8465308e94a35407cb9a8b1e43e62e197e80dbeff058d62527261267da0a	foundations/verify.py	task("shared",	E0382
+I.24	foundations/library/main.rs	scope	Starter	04a09ba31122b9c1e25951762ba109e7ae7e12c628cd95a5ffd4cabbe70ce012	foundations/library_check.py	def matrix(	-
+I.25	foundations/library/response.rs	response	Starter	354e727fed8c862f872c0456bd4e8efd0d1ad98daef2a06a23a6b218cea026ca	foundations/library_check.py	def response(	-
+I.26	foundations/harbor/main.rs	harbor	Starter	d7287c1e0e1e6360fe0ba803a9f5677c6f4bcba2135bf93a3ff767c21ec5876d	foundations/harbor_check.py	def verify(	-
+II.01	book/volume-2/engine/src/lib.rs	sample	Stage contract	7975a6950692be679b52ac55ad013b121e4cdeb5f8bd6cdd067cc68b1d0ca159	book/volume-2/engine/tests/listen.rs	fn lab01_reset	-
+II.02	book/volume-2/engine/src/lib.rs	chain	Sequential state	06154de3b21ba820df7db79cde8d4b03facd912cee1b898010f91bfccf3c3604	book/volume-2/engine/tests/listen.rs	fn lab02_chain	-
+II.03	book/volume-2/engine/src/lib.rs	stereo	Channel groups	1a893c0b3675e19c5da3d1fb43cc2cb81c3cf88cc0304583a9172993ccd7cde6	book/volume-2/engine/tests/listen.rs	fn lab03_alignment	-
+II.04	book/volume-2/engine/src/lib.rs	hop	Block adapter	09dd6539e54b3aad3058cfa20c8eab52dc3a5fd1a07c5dad12d3e48aab6c65df	book/volume-2/engine/tests/listen.rs	fn lab04_hop	-
+II.05	book/volume-2/engine/src/lib.rs	layout	Planar conversion	9713162c1b1d1a697faa90fcf397f4637d2418a838636b32e46a75d2ed70d5a7	book/volume-2/engine/tests/listen.rs	fn lab05_route	-
+II.06	book/volume-2/engine/src/lib.rs	shaper	Filter history	534120237e6e45a4b0f133a0c54f09d073cc3fed40b4b25b8465aaf9026850aa	book/volume-2/engine/tests/listen.rs	fn lab06_foldback	-
+II.07	book/volume-2/engine/src/lib.rs	ports	Port equality	7f630483bacc6071ff24baa3934ea1b457e8332467ccb463b7dbff40a9262052	book/volume-2/engine/tests/listen.rs	fn lab07_port	-
+II.10	book/volume-2/engine/src/host.rs	mailbox	Queue writer	96b37724d7a36db0dba568bece3d57f03a0908f03889750caa3b0a68b59653b5	book/volume-2/engine/tests/listen.rs	fn lab10_events	-
+II.11	book/volume-2/engine/src/host.rs	pacing	Offline host rehearsal	35f119044e118287f486f94e0703aa48f3057195ed8401981a5a625ce0f947ca	book/volume-2/engine/tests/listen.rs	fn lab11_stream	-
+II.16	book/volume-2/engine/src/host.rs	handle	Simulated failure	9b4e82ef88814f8995e0907ab9bcd229940f389b7ac7f48cb7b94941be4c463c	book/volume-2/engine/tests/listen.rs	fn lab16_fault	-
+II.20	book/volume-2/engine/src/main.rs	bounce	Two implementations	349277e40186c750fbe5541ad601b5745f966d3e5ff6c90d0a31487d5b5f0e3d	book/volume-2/engine/tests/listen.rs	fn lab20_engine	-
+III.01	book/volume-3/desk/editor.js	startup	Desktop greeting	eca5f5af8c257196d8e1cee202947c291bac52b4c2c987d33a6eb2d7d8d89fa7	book/volume-3/check.cjs	function entry(	-
+III.03	book/volume-3/desk/analysis.js	display	Linear ramp	5f496aa66d8b4d2d67e9719358f850f7d2a3c067305d0494cd39ae5bfda8da66	book/volume-3/check.cjs	function levels(	-
+III.04	book/volume-3/desk/analysis.js	display	Column extrema	4c41ae50452c09f23d85baa9a019fbdd53e7c0ba644aaf7a0993c332a8c682f7	book/volume-3/check.cjs	function columns(	-
+III.09	book/volume-3/desk/model.js	grammar	Registry	a03bfed2867ff7f9de69f5eb41ea8eb443a92efaf5022f16d0b061d2125deaf4	book/volume-3/check.cjs	function identities(	-
+III.17	book/volume-3/desk/model.js	grammar	Print the tree	db7b68e28c6cd30db19b668925fa593acfaba61971c4843216bbd8d8d3a5f76a	book/volume-3/check.cjs	function language(	-
+III.18	book/volume-3/desk/model.js	runner	Delay closure	d28512a971d65c453871155f74c5b25b66f7daf81f8fe600449628c0eef457e0	book/volume-3/check.cjs	function isolation(	-
+IV.04	book/volume-4/lab/src/language.rs	tree	Recursive types	7f9cd1af7f81b0dee1009772f9c6fdf159b2c8d3e38b36c07925f022c52873c9	book/volume-4/lab/src/lessons.rs	fn iv_04_tree	-
+IV.06	book/volume-4/lab/src/language.rs	check	Constraint check	2ec53a4f0a9904603d9795a58f99d1e0ebedbb64918582a97af934c9cfddcacd	book/volume-4/lab/src/lessons.rs	fn iv_06_budget	-
+IV.07	book/volume-4/lab/src/machine.rs	lower	Operation storage	e7d8e6ae33ecbd9d4e5b6912a23bf17aeab7a03c5b8a4ff09c6640926a8c7fbb	book/volume-4/lab/src/lessons.rs	fn iv_07_slots	-
+IV.08	book/volume-4/lab/src/machine.rs	lower	Visit order	a21d593421e99cea1a49d3564ca740e2c62edf471decfc0be4314ce670aa4ef7	book/volume-4/lab/src/lessons.rs	fn iv_08_order	-
+IV.14	book/volume-4/lab/kernel/src/lib.rs	scale	Fixed kernel	dec20030fc6809edc46ac3251c27d6448b4dfc99b13aaa2d274164fbce924350	book/volume-4/lab/src/lessons.rs	fn iv_14_scalar	-
+IV.15	book/volume-4/lab/kernel/src/lib.rs	block	Bounded loop	e21d605334582773c5acb4ec42e638a7709b3dd76a5ad79928cbbc7a18244c5e	book/volume-4/lab/src/lessons.rs	fn iv_15_block	-
+IV.26	book/volume-4/lab/src/studio.rs	job	Completed job	1ef58e0dd7f35e65f7a134462bf0bc855378c184e808554a265a0fbc82e752d2	book/volume-4/lab/src/second.rs	fn iv_26_supersede	-
+IV.28	book/volume-4/lab/src/studio.rs	install	Offline boundary	778312ae9dd63bb7006f3180e75abf5f2dd9ec551aaab9c8dcb65b4f640f7b89	book/volume-4/lab/src/second.rs	fn iv_28_epoch	-

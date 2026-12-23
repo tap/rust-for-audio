@@ -3,6 +3,7 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 from edition import Edition, destination, document, excerpt, inspect_links, offline, run, verify, REPO
+from edition import check_layout, verify_diagnostic, verify_inventory
 
 
 class EditionTests(TestCase):
@@ -34,13 +35,42 @@ class EditionTests(TestCase):
 
     def test_missing_or_changed_extraction(self):
         checks = [("p", "Predict this"), ("pre", "a  b")]
-        with patch("edition.run", return_value="abcdef0\fPredict this\na  b"):
+        with patch("edition.run", return_value="abcdef0\fPredict this\na  b"), \
+                patch("edition.code_positions", return_value=iter([("ab", 70, 5)])):
             self.assertEqual(verify("fixture.pdf", checks, "abcdef0"), 2)
         for text in ("old rev\fPredict this\na  b", "abcdef0\fa  b",
                      "abcdef0\fPredict this\na b", "abcdef0\fa  b\nPredict this"):
             with self.subTest(text=text), patch("edition.run", return_value=text):
                 with self.assertRaises(ValueError):
                     verify("fixture.pdf", checks, "abcdef0")
+
+    def test_preserve_relative_indentation(self):
+        code = [("pre", "let a = 0;\n    let b = 1;")]
+        rows = [("leta=0;", 70, 5), ("letb=1;", 90, 5)]
+        check_layout(code, iter(rows))
+        with self.assertRaisesRegex(ValueError, "indentation"):
+            check_layout(code, iter([rows[0], ("letb=1;", 70, 5)]))
+
+    def test_inventory_drift(self):
+        e = Edition([3, 4], run("git", "rev-parse", "HEAD").strip())
+        verify_inventory(e.rows, e.inventory, e.data)
+        removed = e.rows.pop("IV.15")
+        with self.assertRaisesRegex(ValueError, "listing ID"):
+            e.build()
+        e.rows["IV.15"] = removed
+        for bad in (dict(e.rows["III.03"], begin="8", end="17"), e.rows["III.04"]):
+            with self.assertRaisesRegex(ValueError, "III.03"):
+                verify_inventory({**e.rows, "III.03": bad}, e.inventory, e.data)
+        del e.data[e.inventory["IV.15"]["fixture"]]
+        with self.assertRaisesRegex(ValueError, "test for"):
+            verify_inventory(e.rows, e.inventory, e.data)
+
+    def test_wrong_compiler_range(self):
+        e = Edition([1], run("git", "rev-parse", "HEAD").strip())
+        row = e.rows["I.16"]
+        for first, last in [(2, 9), (24, 25)]:
+            with self.assertRaisesRegex(ValueError, "outside excerpt"):
+                verify_diagnostic(dict(row, begin=first, end=last), e.data[row["file"]], "E0382")
 
     def test_listing_class(self):
         with self.assertRaises(ValueError):
