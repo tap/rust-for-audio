@@ -64,8 +64,8 @@ python -ISB tests/f03/provenance/link.py "$root"
 `9260f699388d45d1e11ebb7f939d379a2d1b93a5`. Debian 13.7 amd64,
 Linux 6.18.64, Bash 5.2.37, G++ and libstdc++ headers 14.2.0-19,
 binutils 2.44-3, libc6-dev 2.41-12+deb13u4, linux-libc-dev 6.12.117-1
-and LLVM/Clang 1:19.1.7-3+b1. Local setup used
-`source ../pr-reviews/env.sh`. See Debian package copyright files,
+and LLVM/Clang 1:19.1.7-3+b1. Local setup selected
+the pinned Python on PATH. See Debian package copyright files,
 the [previous tool notes](README.md#results-and-limits) and
 [Python terms](https://docs.python.org/3.12/license.html). No downloads
 or redistribution.
