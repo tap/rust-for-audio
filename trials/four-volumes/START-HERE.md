@@ -11,7 +11,8 @@ skip a question or withdraw at any time.
 
 1. Use a fresh **Reader** folder extracted to private, writable storage.
    Open only files your facilitator has verified. Keep a copy of **Record.md**
-   outside the folder, or print **Record.pdf**. Use a random attempt code.
+   outside the folder, or print **Record.pdf**. Record.csv is an alternative
+   for tasks. Keep the setup and debrief notes too. Use a random attempt code.
    Do not include names, paths, recordings, device IDs or logs.
 2. Use Bash on x86-64 Linux GNU. At the start of each volume, the checkout
    root means **Reader/source**. For Windows via WSL, work under the Linux
@@ -82,7 +83,8 @@ ls Cargo.toml src/main.rs
   three contract files before II.14.
 - **III · Fold.** Return to **Reader/source**. Open
   **book/volume-3/desk/index.html** in the browser. Use the browser route.
-  Skip the optional desktop build. Copy session text and the displayed
+  This sheet replaces the snapshot guide. If local scripts are blocked,
+  record the restriction and pause for setup help. Skip the desktop build. Copy session text and the displayed
   revision separately before reload. Mark browser observations as local.
   Run the III.28 check on its two trusted Rust fixtures only. Never
   compile an imported program.

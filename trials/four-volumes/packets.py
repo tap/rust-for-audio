@@ -54,6 +54,8 @@ def sources():
         if path.startswith(("foundations/", "book/", "tests/f07/desktop/")):
             if path.startswith("foundations/answers/") or path.endswith(".md"):
                 continue
+            if path == "book/volume-2/verify.sh":  # Instructor harness needs solutions.
+                continue
             if path.endswith(("/solution.rs", "/wrong.rs", "/REPLAY.md")):
                 continue
             reader.add(path)
