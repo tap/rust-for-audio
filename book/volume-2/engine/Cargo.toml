@@ -1,0 +1,17 @@
+[package]
+name = "relay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[workspace]
+
+[features]
+default = ["host"]
+host = []
+
+[[bin]]
+name = "relay"
+path = "src/main.rs"
+required-features = ["host"]
