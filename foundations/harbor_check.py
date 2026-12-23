@@ -87,9 +87,9 @@ def replay(project):
                 failures = cargo("test", "--bin", "tone", *profile, status=101)
                 for test in ("echo_arrives_once", "carry_state_over_bar_lines"):
                     require(f"test tests::{test} ... FAILED" in failures, "unexpected failing test")
-                require("5 passed; 2 failed" in failures, "unrelated failure")
+                require("6 passed; 2 failed" in failures, "unrelated failure")
             else:
-                require("7 passed; 0 failed" in cargo("test", "--workspace", *profile),
+                require("8 passed; 0 failed" in cargo("test", "--workspace", *profile),
                         "missing synth tests")
             cargo("run", "--bin", "tone", *profile)
             data = path.read_bytes()

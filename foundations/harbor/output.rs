@@ -36,6 +36,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn silent_pcm_can_hide_pole_state() {
+        let mut pole = tone_dsp::Pole::default();
+        let mut tail = pole.tick(0.5);
+        assert_eq!(tail, 0.125);
+        for _ in 0..28_800 {
+            tail = pole.tick(0.0);
+        }
+        assert_eq!(quantize(tail), 0);
+        assert_eq!(tail.to_bits(), 2);
+        assert_eq!(pole.tick(0.0).to_bits(), 2);
+    }
+
+    #[test]
     fn half_counts_round_away_from_zero() {
         assert_eq!(quantize(0.5 / 32768.0), 1);
         assert_eq!(quantize(-0.5 / 32768.0), -1);
