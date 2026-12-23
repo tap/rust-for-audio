@@ -50,11 +50,11 @@ Check the calling convention, available instructions, target byte order and floa
 
 ## IV.12 · One use, one definition
 
-The ordinary witness must return positive zero. Explicit mul_add returns −2⁻²⁶. Replacing plain scalar multiply spelling by the fast form violates a policy even on hardware producing the same result. The inspector rejects this mutation. It is a fixture-specific pattern check.
+In `iv_12_ssa` the local product rounds to one, so subtracting one gives positive zero. Explicit `mul_add` returns −2⁻²⁶. Replacing plain scalar multiply spelling by the fast form violates a policy even on hardware producing the same result. The inspector rejects this mutation. It is a fixture-specific pattern check.
 
 ## IV.13 · Fix the calling convention before the first call
 
-A narrow versioned bridge can hide context ownership, destruction and LLVM version details. It still needs separate build and compatibility evidence. The fixed kernel takes ½ and ¼ and returns ⅛. Its scalar signature cannot establish a future C++ ABI.
+A narrow versioned bridge can hide context ownership, destruction and LLVM version details. It still needs separate build and compatibility evidence. The linked `scale` returns ⅛. The linked `witness` returns positive zero. Removing the subtraction makes it return one and fails IV.13. IV.12's local arithmetic still passes, though repeating the separate IR inspection would catch the missing addition. Both functions use the C calling convention with mangled Rust names. This typed call requires no external symbol lookup.
 
 ## IV.14 · Can two gain implementations disagree at silence?
 

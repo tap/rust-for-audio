@@ -168,13 +168,18 @@ fn iv_11_layout() {
 #[test]
 fn iv_12_ssa() {
     let z = 2f32.powi(-13);
-    assert_eq!(fixed::witness(1. + z, 1. - z).to_bits(), 0);
+    let product = (1. + z) * (1. - z);
+    assert_eq!(product, 1.);
+    assert_eq!((product - 1.).to_bits(), 0);
     assert_eq!((1. + z).mul_add(1. - z, -1.), -2f32.powi(-26));
 }
 #[test]
 fn iv_13_signature() {
-    let f: extern "C" fn(f32, f32) -> f32 = fixed::scale;
-    assert_eq!(f(0.5, 0.25), 0.125);
+    let scale: extern "C" fn(f32, f32) -> f32 = fixed::scale;
+    let witness: extern "C" fn(f32, f32) -> f32 = fixed::witness;
+    assert_eq!(scale(0.5, 0.25), 0.125);
+    let z = 2f32.powi(-13);
+    assert_eq!(witness(1. + z, 1. - z).to_bits(), 0);
 }
 #[test]
 fn iv_14_scalar() {
