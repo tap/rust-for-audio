@@ -20,7 +20,10 @@ The short reborrow ends when the helper returns. After `edit.len()`
 the caller reads its vector directly. At ¼ gain, the two frames are
 +0.125 and −0.0625 FS. At ½, they are +0.25 and −0.125 FS.
 A gain of −½ reverses both signs. Editing a clone would leave +0.5
-and −0.25 in the original. Length zero skips the loop entirely.
+and −0.25 in the original. Replacing the original with that edited
+clone would print the right samples but change their address. Both
+allocations were live when the clone was made. Length zero skips
+the loop entirely.
 
 **P · [planes.rs](planes.rs).** Interleaving gives [0.5, −0.25,
 0.25, −0.5]. Splitting there at two would separate the first frame

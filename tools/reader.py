@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import unicodedata
 from urllib.parse import urljoin, urlsplit
 
+from pdf_assets import verify_fonts, with_notice
 from bs4 import BeautifulSoup
 from weasyprint import HTML, CSS
 
@@ -125,8 +126,8 @@ def book(groups, revision):
 <div class="title">Rust &amp; Sound</div>
 <div class="deck">Foundations &nbsp; / &nbsp; I.01–{last} &nbsp; / &nbsp; Reader draft</div>
 {waveform()}<nav>{''.join(contents)}</nav>
-<div class="notes">Each lesson builds on the same Cargo project. Select a lesson above to begin.
-Follow the links for source files, worked answers and replay notes.<br>
+<div class="notes"><strong>Pull request previews are untrusted.</strong> Run commands only from a trusted,
+independently reviewed checkout. Start with I.01 for a fresh project.<br>
 <a href="{REPO}blob/{revision}/foundations/README.md">Open the lesson sources</a> &nbsp; · &nbsp;
 <a href="{REPO}commit/{revision}">Revision {revision[:7]}</a></div></article>
 {''.join(modules)}</body></html>""", checks
@@ -181,7 +182,7 @@ def build(source=None):
     groups = plan(committed("README.md", revision), names)
     markup, checks = book(groups, revision)
     style = committed("tools/reader.css", builder).replace("REVISION", revision[:7])
-    document = HTML(string=markup).render(stylesheets=[CSS(string=style)])
+    document = HTML(string=with_notice(markup)).render(stylesheets=[CSS(string=style)])
     for i, page in enumerate(document.pages, 1):
         for box in page._page_box.descendants():
             if hasattr(box, "text"):
@@ -190,6 +191,7 @@ def build(source=None):
     with TemporaryDirectory(dir=PDF.parent) as scratch:
         draft = Path(scratch) / PDF.name
         document.write_pdf(draft)
+        verify_fonts(draft)
         pages = run("pdftotext", "-raw", draft, "-").strip().split("\f")
         verify(pages, checks, revision)
         web = Path(scratch) / WEB.name

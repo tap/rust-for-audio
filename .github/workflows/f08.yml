@@ -54,9 +54,12 @@ jobs:
           python -m unittest discover -s tools -v
       - id: report
         run: python3 tools/gate.py report
+  collection:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/reader.yml
   required:
     if: always()
-    needs: [rust, publication]
+    needs: [rust, publication, collection]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

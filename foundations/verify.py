@@ -88,6 +88,35 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def borrow_check(source, failure=None):
+    # Exercise the learner's call site too. A correct helper can be applied to
+    # a clone and its result swapped into the caller after it returns.
+    for marker, probe in [
+        ("let view = &audio;", "let original = audio.as_ptr();"),
+        ('println!("after {} {}", audio[0], audio[1]);',
+         'assert_eq!(original, audio.as_ptr(), "caller storage changed");'
+         'assert_eq!(audio, [0.25, -0.125]);'),
+    ]:
+        require(source.count(marker) == 1, "Keep the supplied view and after print in main.")
+        source = source.replace(marker, probe + "\n    " + marker)
+    source += "\n#[test]\nfn caller_storage() { main(); }\n"
+    source += (PACKET / "answers/check_borrow.rs").read_text()
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "borrow.rs"
+        path.write_text(source)
+        exe = path.with_suffix("")
+        for flags in ([], ["-O"]):
+            subprocess.run(["rustc", "+1.88.0", "--edition=2024", "--test", *flags,
+                            path, "-o", exe], check=True)
+            run = subprocess.run([exe, "--show-output"], capture_output=True, text=True)
+            report = run.stdout + run.stderr
+            if failure:
+                require(run.returncode == 101 and f"test {failure} ... FAILED" in report, report)
+            else:
+                require(run.returncode == 0 and "2 passed; 0 failed" in report, report)
+                require(GOALS["borrow"] in report, "Output differs. Revisit your prediction.")
+
+
 def replay(project):
     def cargo(*args, expected=0, failure=None):
         result = subprocess.run(CARGO + list(args), cwd=project, text=True, capture_output=True)
@@ -271,6 +300,21 @@ def replay(project):
          borrow.replace("apply(edit, 0.25)", "apply(&mut edit.clone(), 0.5)"),
          BORROW + "0.5 -0.25\nempty 0\n")
     challenge("borrow")
+    half = listing("answers/borrow.rs", "borrow")
+    borrow_check(half)
+    borrow_check(borrow, "caller_storage")
+    borrow_check(borrow.replace("apply(edit, 0.25)", "apply(&mut edit.clone(), 0.5)"),
+                 "caller_storage")
+    for replacement, failure in [
+        (half.replace("let mut i = 0;", "*audio = audio.clone(); let mut i = 0;"),
+         "original_storage"),
+        (half.replace("let after = apply(edit, 0.5);",
+                      "let mut copy = edit.clone(); let after = apply(&mut copy, 0.5); *edit = copy;"),
+         "caller_storage"),
+    ]:
+        # Both wrong edits produce the expected text. Require a storage failure.
+        borrow_check(replacement, failure)
+    print("I.10 clone replacements rejected in caller and helper")
 
     planes = listing("planes.rs", "planes")
     task("planes", planes,
@@ -441,6 +485,10 @@ if __name__ == "__main__":
             subprocess.run(CARGO + ["new", "--bin", "--edition", "2024", "--vcs", "none",
                                     "--offline", "tone"], cwd=temp, check=True)
             replay(Path(temp) / "tone")
+    elif sys.argv[1:2] == ["borrow"]:
+        require(len(sys.argv) == 3, "use verify.py borrow src/main.rs")
+        borrow_check(Path(sys.argv[2]).read_text())
+        print("Output and storage checks passed. Explain why the caller sees the edit.")
     elif sys.argv[1:] == ["render"]:
         require(measurements(Path("out")) == (960, 2048), "check duration and gain")
         print("Both WAV files match.")

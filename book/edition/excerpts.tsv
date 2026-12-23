@@ -1,0 +1,50 @@
+lesson	file	anchor	begin	end	role
+I.03	foundations/sample.rs	sample	2	6	Starter
+I.04	foundations/immutable.rs	gain	6	16	Expected compiler error
+I.05	foundations/units.rs	units	8	14	Starter
+I.06	foundations/semicolon.rs	shape	2	4	Expected compiler error
+I.07	foundations/render.rs	render	14	22	Starter
+I.08	foundations/past_end.rs	buffer	10	22	Expected bounds panic
+I.09	foundations/moved.rs	owner	2	12	Expected compiler error
+I.10	foundations/overlap.rs	borrow	13	18	Expected compiler error
+I.11	foundations/planes.rs	planes	2	13	Starter
+I.12	foundations/dangling.rs	frame	2	5	Expected compiler error
+I.13	foundations/partial.rs	phase	57	64	Expected compiler error
+I.14	foundations/incomplete.rs	note	7	16	Expected compiler error
+I.15	foundations/recover.rs	recover	5	8	Starter
+I.16	foundations/twice.rs	envelope	17	25	Expected compiler error
+I.17	foundations/consumed.rs	meter	26	45	Expected compiler error
+I.18	foundations/missing.rs	stage	2	9	Expected compiler error
+I.19	foundations/unbound.rs	runner	26	30	Expected compiler error
+I.20	foundations/mismatch.rs	port	30	44	Expected compiler error
+I.21	foundations/length.rs	delay	25	34	Expected compiler error
+I.22	foundations/concrete.rs	rack	32	40	Expected compiler error
+I.23	foundations/moved_knob.rs	shared	24	35	Expected compiler error
+I.24	foundations/library/main.rs	scope	4	12	Starter
+I.25	foundations/library/response.rs	response	4	14	Starter
+I.26	foundations/harbor/main.rs	harbor	6	18	Starter
+II.01	book/volume-2/engine/src/lib.rs	sample	10	21	Stage contract
+II.02	book/volume-2/engine/src/lib.rs	chain	58	69	Sequential state
+II.03	book/volume-2/engine/src/lib.rs	stereo	80	85	Channel groups
+II.04	book/volume-2/engine/src/lib.rs	hop	96	104	Block adapter
+II.05	book/volume-2/engine/src/lib.rs	layout	112	122	Planar conversion
+II.06	book/volume-2/engine/src/lib.rs	shaper	145	152	Filter history
+II.07	book/volume-2/engine/src/lib.rs	ports	181	187	Port equality
+II.10	book/volume-2/engine/src/host.rs	mailbox	39	52	Queue writer
+II.11	book/volume-2/engine/src/host.rs	pacing	106	114	Offline host rehearsal
+II.16	book/volume-2/engine/src/host.rs	handle	132	148	Simulated failure
+II.20	book/volume-2/engine/src/main.rs	bounce	27	36	Two implementations
+III.01	book/volume-3/desk/editor.js	startup	11	20	Desktop greeting
+III.03	book/volume-3/desk/analysis.js	display	52	55	Linear ramp
+III.04	book/volume-3/desk/analysis.js	display	8	17	Column extrema
+III.09	book/volume-3/desk/model.js	grammar	6	12	Registry
+III.17	book/volume-3/desk/model.js	grammar	59	63	Print the tree
+III.18	book/volume-3/desk/model.js	runner	209	216	Delay closure
+IV.04	book/volume-4/lab/src/language.rs	tree	5	15	Recursive types
+IV.06	book/volume-4/lab/src/language.rs	check	122	131	Constraint check
+IV.07	book/volume-4/lab/src/machine.rs	lower	31	41	Operation storage
+IV.08	book/volume-4/lab/src/machine.rs	lower	52	68	Visit order
+IV.14	book/volume-4/lab/kernel/src/lib.rs	scale	5	13	Fixed kernel
+IV.15	book/volume-4/lab/kernel/src/lib.rs	block	17	26	Bounded loop
+IV.26	book/volume-4/lab/src/studio.rs	job	51	62	Completed job
+IV.28	book/volume-4/lab/src/studio.rs	install	66	80	Offline boundary

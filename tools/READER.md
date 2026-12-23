@@ -1,26 +1,23 @@
-# Download the Rust foundations reading draft
+# Build the Rust foundations reading draft
 
-Open the [main PDF runs](https://github.com/tap/rust-for-audio/actions/workflows/reader.yml?query=branch%3Amain+event%3Apush).
-Sign in to GitHub, choose the latest successful push and select
-**Rust-for-Audio.pdf** in **Artifacts**. The run summary also links to
-the PDF. Check the short commit on the cover against the revision on the
-run. If a newer run is pending or failed, the previous copy covers an
-older revision. GitHub retains these drafts for 30 days, subject to
-repository limits.
+**Pull request previews are untrusted.** A checksum or a green job
+does not authorize the commands printed in the book. Use a trusted,
+independently reviewed checkout before running any code.
 
-The [workflow](../.github/workflows/reader.yml) builds after pushes to
-main and can be run manually. Same-repository pull requests touching
-lessons, the index or renderer also get a separate draft at their head.
-Use the main run for merged lessons. Each run uses a fresh hosted Linux
-runner, read-only repository access, no persisted checkout credentials
-and no shared build cache. It uploads only the PDF, after the continuous
-offline lesson replay, index checks and PDF text checks pass.
+The [reader](../.github/workflows/reader.yml) runs on main, manual
+dispatch and through the [PR workflow](../.github/workflows/f08.yml).
+For a same-repository PR it tests the proposed merge revision. All paths
+including curriculum-only changes require matching Rust, publishing
+and collection reports. Forks skip the collection job and cannot
+receive a passing aggregate result. No job receives deployment rights,
+inherited secrets or persisted checkout credentials. No PDFs are
+uploaded.
 
 ## Build locally
 
 Start from a clean checkout in Bash on x86-64 Linux with Git, Rust
 1.88.0 including Clippy and rustfmt, Python 3.12 with venv, Pandoc 3,
-Poppler, Pango and DejaVu fonts. The [workflow](../.github/workflows/reader.yml)
+Poppler, Fontconfig, dpkg-query, Pango and DejaVu fonts (core and extra). The [workflow](../.github/workflows/reader.yml)
 lists Ubuntu packages. Prepare the development environment online.
 
 ```bash
@@ -77,8 +74,21 @@ cross-platform guarantee.
 [WeasyPrint 66.0](https://github.com/Kozea/WeasyPrint/tree/v66.0)
 uses BSD terms. [Pandoc](https://pandoc.org/) uses GPL terms. See
 package notices for system libraries, fonts, Poppler and Python
-dependencies. The workflow pins [checkout v4.2.2](https://github.com/actions/checkout/tree/v4.2.2)
-and [upload-artifact v7.0.2](https://github.com/actions/upload-artifact/tree/v7.0.2)
-by commit. Both actions use MIT terms. The latter supports a single
-unarchived PDF and requires GitHub authentication to download.
-System package revisions and PDF bytes may vary by host.
+dependencies. The workflow pins
+[checkout v4.2.2](https://github.com/actions/checkout/tree/v4.2.2)
+by commit. System package revisions and PDF bytes may vary by host.
+
+## Distribution
+
+Keep the reader builds private. Both builders check the PDF for
+unexpected typefaces, report embedded subsets and include the system
+DejaVu notice. The logs identify the host font packages and selected
+file digests. The font list checks family and style. It does not
+approve a package revision or establish rights.
+
+Before enabling uploads, record the owner's distribution scope,
+review each actual package version, font file digest and applicable
+notice against the generated PDF, and require a trusted rebuild and
+artifact verification under [V17](../docs/VERIFICATION.md#release-trust-and-permissions).
+Review the chapter sites separately. No book or code license choice
+follows from preparing a private draft.

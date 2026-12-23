@@ -1,5 +1,12 @@
 # RFC-0001 audit register
 
+## Four-volume draft
+
+2026-12-23 UTC · [PR #54 repairs and independent re-review](experiments/pr54/README.md)
+maps all 26 findings to their evidence. The offline draft awaits owner
+review. Distribution remains on hold under SEC-05. No risk acceptance,
+license decision or merge is recorded here.
+
 ## Volume I teaching draft
 
 2026-12-22 UTC · The [I.21–26 review](experiments/volume1.md) records

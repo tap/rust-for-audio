@@ -1,0 +1,90 @@
+@page {
+  size:A4; margin:21mm 20mm 20mm;
+  @top-left {content:"RUST FOR AUDIO";font:bold 8pt "DejaVu Sans";letter-spacing:.85pt;color:#036966}
+  @top-right {content:string(unit);font:8pt "DejaVu Sans";color:#455461}
+  @bottom-left {content:"DRAFT / REVISION";font:8pt "DejaVu Sans";color:#516477}
+  @bottom-right {content:counter(page);font:bold 9pt "DejaVu Sans";color:#963f20}
+}
+@page front {
+  margin:0;
+  @top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}
+}
+@page index {
+  @top-left{content:none}@top-right{content:none}
+}
+body{margin:0;font:10.9pt/1.45 "DejaVu Serif",serif;color:#193140}
+code,pre{font-variant-ligatures:none}
+a{color:#006964;text-underline-offset:.14em;text-decoration-thickness:.7pt}
+header{page:front;box-sizing:border-box;height:297mm;background:#102e39;color:#faf6e9;padding:25mm 21mm}
+.kicker,.label,.back{font:bold 9pt "DejaVu Sans",sans-serif;letter-spacing:1pt;color:#0a7269}
+header .kicker{color:#86d7cb;letter-spacing:1.5pt}
+.title{font:bold 37pt/1.18 "DejaVu Serif",serif;letter-spacing:-1.8pt;margin:20mm 0 12mm}
+header svg{display:block;width:100%;margin:8mm 0 18mm}
+header nav{border-top:.8pt solid #71949b}
+header a{color:#f8efdc}
+nav a{display:block;text-decoration:none;font:11.5pt "DejaVu Sans",sans-serif;padding:3mm 0}
+header nav a{border-bottom:.5pt solid #62818b}
+nav b{display:inline-block;width:20mm;color:#a14121}
+header nav b{color:#f4c587}
+header p{margin:11mm 0 4mm;font:10pt "DejaVu Sans",sans-serif}
+.credit a{font:9.4pt "DejaVu Sans Mono",monospace;color:#93cfc5}
+article.directory{page:index;break-before:page}
+.directory h1{font-size:25pt;line-height:1.12;color:#143b47;margin:4mm 0 2mm}
+.directory p{font-size:10.7pt;margin-bottom:6mm}
+.directory nav{border-top:1pt solid #6e959e}
+.directory nav a{color:#193140;font-size:10pt;padding:1.25mm 0;border-bottom:.45pt solid #c5d4d3}
+.directory nav a:after{content:target-counter(attr(href),page);float:right;color:#0d736a}
+.v3 nav a,.v4 nav a{font-size:9.3pt;padding:.78mm 0}
+.back{display:inline-block;margin-top:5mm}
+section{break-before:page;string-set:unit attr(data-unit)}
+section.lesson + section.lesson{break-before:auto}
+.label{color:#067267;font-size:8.1pt;text-transform:uppercase}
+h1,h2,h3,h4{font-family:"DejaVu Sans",sans-serif;line-height:1.22;break-after:avoid}
+h1{font-size:20pt;letter-spacing:-.55pt;margin:3mm 0 5mm}
+h2,.lesson h1{font-size:14pt;letter-spacing:-.23pt;border-top:1pt solid #96baba;color:#913d1c;padding-top:3mm;margin:6mm 0 3mm}
+.lesson h1{font-size:16pt}
+h3,.lesson h2,.answers h2{font-size:12pt;color:#096760;border:none;padding-top:0;margin:4mm 0 2mm}
+h4,.lesson h3{font-size:11pt;color:#254451;margin:4mm 0 2mm}
+p{margin:0 0 3.2mm;orphans:3;widows:3}
+p:has(+pre),p:has(+figure){break-after:avoid}
+ul,ol{padding-left:7mm;margin:2mm 0 3mm}
+li{margin:0 0 1.4mm;orphans:2;widows:2}
+li::marker{color:#17685d}
+code{font:9.2pt/1.4 "DejaVu Sans Mono",monospace;color:#12434d;overflow-wrap:anywhere}
+pre,blockquote{margin:3.6mm 0;border-left:2pt solid #10756f;background:#edf5f4;padding:3mm 4mm;break-inside:avoid;white-space:pre-wrap;line-height:1.16}
+blockquote{white-space:normal}
+blockquote p:last-child{margin:0}
+pre code{font-size:8.6pt}
+figure{margin:4mm 0;break-inside:avoid}
+figcaption{font:9pt "DejaVu Sans",sans-serif;color:#80421f;margin-bottom:1.4mm}
+figure pre{margin:0;background:#f8f3e8;border-color:#ba6939}
+table{width:100%;font:9.4pt/1.35 "DejaVu Sans",sans-serif;border-collapse:collapse;break-inside:avoid;margin:4mm 0}
+tr{break-inside:avoid}
+th,td{border-bottom:.5pt solid #bfd0cc;padding:1.6mm 2mm;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+th{background:#ecf4f3}
+td code,th code{font-size:8.5pt}
+@media print{figure.long pre code{font-size:7.55pt}}
+@media screen{
+ body{max-width:46rem;margin:auto;padding:0 5% 5rem;font-size:1.08rem;line-height:1.62;overflow-wrap:anywhere}
+ header{height:auto;margin:0 -5.55%;padding:clamp(1.5rem,5vw,4rem)}
+ header .title{font-size:clamp(1.9rem,6vw,3.6rem);margin:2rem 0}
+ header svg{margin:1em 0}
+ .directory nav a,header nav a{font-size:1rem;padding:.55rem 0;display:flex}
+ nav b{flex:none;width:4.5rem}
+ nav a:hover,nav a:focus{background:#3b878527;text-decoration:underline}
+ .directory nav a:after{content:none}
+ section,.directory{margin-top:4rem}
+ section,h1,h2,h3{scroll-margin-top:1rem}
+ .lesson h1{font-size:1.65rem}
+ .lesson h2,.answers h2,h3{font-size:1.24rem}
+ pre,table{display:block;overflow-x:auto;overflow-wrap:normal}
+ pre{white-space:pre;line-height:1.4}
+ code,pre code{font-size:.92rem}
+}
+
+.files div[id]{padding:1mm 0;border-bottom:.45pt solid #c5d4d3;break-inside:avoid}
+.files div[id] code{font-size:9.2pt}
+.source h2{overflow-wrap:anywhere}
+.source pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+.source span{scroll-margin-top:5rem}
+.source span:target,.files div:target{background:#ffdf97}
