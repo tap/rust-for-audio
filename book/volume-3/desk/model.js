@@ -17,7 +17,7 @@ const Fold = (() => {
       name + " requires an integer from " + low + " to " + high);
     return x;
   }
-  function next(x) { return integer(x + 1, 1, limit, "revision"); }
+  function next(x, name) { check(x < limit, name + " exhausted"); return x + 1; }
   function ascii(text) {
     check(typeof text === "string" && text.length <= 1024 &&
       !/[^!-~]/.test(text), "use 1–1024 visible ASCII characters without spaces");
@@ -124,14 +124,15 @@ const Fold = (() => {
     let data, undo = [], redo = [], revision = 0, watermark = 0;
     function commit(op, value, id, expected = revision) {
       check(expected === revision, "stale draft");
-      const rev = next(revision);
+      const rev = next(revision, "revision");
       let high = watermark;
-      const mint = node => { node.id = high = next(high); };
+      const mint = node => { node.id = high = next(high, "node ID"); };
       let d = data && structuredClone(data);
       let reset = false;
       if (op === "load") {
         d = decode(value);
-        high = Math.max(high,...walk(d.tree).map(n => n.id));
+        // This revision starts a new session. Keep no previous ID reservations.
+        high = Math.max(...walk(d.tree).map(n => n.id));
         reset = true;
       } else if (op === "import") {
         d = {hz: data?.hz ?? 750, level: data?.level ?? 2, tree: read(value)};
@@ -194,7 +195,9 @@ const Fold = (() => {
   // ANCHOR: runner
   const f = Math.fround;
   function plan(tree, probe = null) {
-    const meta = describe(tree);
+    const root = structuredClone(tree);
+    const meta = Object.freeze(describe(root));
+    const tap = probe && {id:probe.id, port:probe.port, push:probe.push.bind(probe)};
     function prepare(t) {
       let run;
       if (t.left) {
@@ -217,21 +220,22 @@ const Fold = (() => {
       }
       return x => {
         const y = run(x);
-        if (probe && t.id === probe.id) probe.push((probe.port === "In" ? x : y)[0]);
+        if (tap && t.id === tap.id) tap.push((tap.port === "In" ? x : y)[0]);
         return y;
       };
     }
-    const process = prepare(tree);
+    const process = prepare(root);
     let replaced = 0;
     function tick(frame) {
       check(frame.length === meta.channels, "incomplete frame");
-      const input = Array.from(frame, x => {
+      const input = Array.from({length:meta.channels}, (_,i) => {
+        const x = frame[i];
         if (!Number.isFinite(x) || Math.abs(x) > 1) { replaced++; return 0; }
         return f(x);
       });
       return process(input);
     }
-    return {meta, tick, replacements:() => replaced};
+    return Object.freeze({meta, tick, replacements:() => replaced});
   }
   function render(data, frames, mode, probe) {
     integer(frames, 1, 48000, "frame count");
@@ -268,12 +272,19 @@ const Fold = (() => {
 
   // ANCHOR: exporters
   function exportRust(data) {
-    check(describe(data.tree).channels === 1, "Rust export requires mono");
+    const root = structuredClone(data.tree);
+    const nodes = walk(root);
+    const ids = nodes.map(n => integer(n.id, 1, limit, "ID"));
+    check(new Set(ids).size === nodes.length, "duplicate ID");
+    check(describe(root).channels === 1, "Rust export requires mono");
     const fields = [], init = [], steps = [];
-    for (const node of walk(data.tree)) {
+    for (const node of nodes) {
       const {kind, value, id} = node;
       const name = "s" + id;
-      if (kind === "chain") continue;
+      if (node.left) {
+        check(kind === "chain", "unknown group");
+        continue;
+      }
       if (kind === "gain") steps.push("x *= " + value + ".0_f32 / 8.0;");
       else if (kind === "delay") {
         fields.push(name + ": [f32; " + value + "]");

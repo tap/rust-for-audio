@@ -9,23 +9,35 @@ the observed output. The browser exercises are separate.
 
 Gain gives ¼, −⅛, 0 and 0. The two-frame line gives 0, 0, ¼ and
 −⅛. At length three only the first positive tag reaches the end
-during the observation. Append one zero to see the negative tag.
+during the observation. The fifth input, zero, lets the line emit
+−0.125 FS at frame 4. The full trace is `[0,0,0,0.25,-0.125]`.
 A missing outer group leaves the parser staring at the bar after
 the first complete stage. Node can run these cases without loading
-HTML, a webview or an audio driver.
+HTML, a webview or an audio driver. On desktop the three replies
+give **Desktop · matched**, **Desktop · incompatible** and
+**Desktop · denied** respectively.
 
 ## III.02 · Tuning
 
-At 375 Hz there are 128 frames per cycle. A different object has
-no grant. An unrecognized operation fails the narrow message
-shape. The 19 Hz request reaches the model and fails its range
-check. The valid 500 Hz test request advances revision one to two.
-A level request expecting one would operate on a different snapshot
-and is rejected. The successful change affects the next local render.
+| Request | Enters model | Revision after reply | Reason |
+|---|---|---|---|
+| Other caller, 500 Hz | No | 1 | Different object |
+| 19 Hz | Yes | 1 | Below the frequency limit |
+| Open | No | 1 | Unknown operation |
+| 500 Hz | Yes | 2 | Valid current request |
+| Level 4 | Yes | 2 | Still expects revision 1 |
+
+The last request targets an older snapshot, even though the newer
+change affected frequency alone. In the browser 375 Hz gives
+128 frames per cycle. Expect revisions 2, 2 and 3 after the three
+submissions. The successful changes trigger fresh local renders.
 
 ## III.03 · Levels
 
-The starting value is ¼. Each step adds 1/16. On a +½ input the
+Submitting `["level",4,1]` gives revision 2. Before submission the
+peak stays at ⅛ FS. It rises to ¼ FS on acceptance.
+
+In the ramp the starting value is ¼. Each step adds 1/16. On a +½ input the
 outputs are 5/32, 6/32, 7/32 and 8/32. Starting at index zero
 without adding one would repeat ¼ and stop at 7/16 gain. After
 two steps the current gain is ⅜. It seeds the new ramp regardless
@@ -73,7 +85,9 @@ The canonical result is `F2;R1;750;2;5;gain(4)`. The missing
 level became two eighths. ID 5 survived. An unrecognized registry
 prevents loading. A gain has no sample history, but a saved pole
 would likewise start at zero. Delay contents, pending edits and
-undo stacks stay outside this format.
+undo stacks stay outside this format. At ID 999999 the import
+fails without a commit. Loading the record with ID 6 resets
+the allocator and the next import receives 7.
 
 ## III.09 · Identity
 
@@ -130,15 +144,22 @@ see histories from different host times.
 ## III.15 · Contracts
 
 Use `parallel<(gain(4)|delay(2)),delay(2)>`. Each lane first
-responds at frame two. A block wrapper lies outside the grammar,
+responds at frame two to simultaneous impulses. With staggered
+tags both outputs start silent for two frames. The left emits
++¼ alone at frame two and the right emits −¼ alone at frame
+three. If both cursors used the same slot, the right could read
+the left's newly stored tag in frame zero.
+
+A block wrapper lies outside the grammar,
 so parsing rejects it. A pair of different valid delays can
 parse and then fail composition. Removing a wrapper silently
 could change output counts, startup delay and partitioning.
 
 ## III.16 · Rollback
 
-The failed three-frame edit leaves both children at two. Cancel
-resets the inspector. Import `parallel<delay(3),delay(3)>`
+The failed three-frame edit leaves both children at two and
+preserves the revision. Cancel resets the inspector. Loading
+the same session advances the revision without changing its bytes. Import `parallel<delay(3),delay(3)>`
 for a valid atomic change. A command still pointing to the prior
 revision fails before mutation, regardless of whether a numeric
 ID happens to remain present.
@@ -161,12 +182,19 @@ each gain and delay, the sample at i is zero during startup,
 then input at i minus the delay times Q/8. Seventeen gains
 times eight delays give 136 combinations.
 
+Only the fresh plan made at −4 eighths inverts the tag. The old
+probe still reports +¼ at Out. Each original pole emits ⅛ and
+then multiplies that history by ¾ for each zero input. The short
+frame fails before either line advances, preserving +¼ and +½.
+
 ## III.19 · History
 
 Revisions 1, 2, 3 and 4 correspond to original, edit, undo
 and redo. Undo followed by a new edit abandons the redo branch.
 Eight undos following nine edits reach the first edit. A ninth
-would require a discarded snapshot. Old stream history describes
+would require a discarded snapshot. In the second test the pair
+used IDs 999998 and 999999. Undo keeps those numbers reserved.
+All three failed attempts preserve both stacks. Old stream history describes
 a different frame position and does not belong to this undo.
 
 ## III.20 · Publication
@@ -207,7 +235,9 @@ buffers and any simultaneous replacement path.
 The outstanding A reply must be acknowledged and discarded. Only
 the latest B frame survives the intervening pushes. In the test
 its counter is 200. Age 100 ms passes and 101 ms fails. A port
-change also invalidates an earlier reply. During a fade identify
+change also invalidates an earlier reply. Returning to Out creates
+another subscription. Rewriting the consumer's copy cannot alter
+the private identity or acquisition time. During a fade identify
 individual generation traces separately. A mixed trace needs
 both identities and the transition interval.
 
@@ -243,7 +273,10 @@ expose these offsets.
 The first two frames give zero. The delayed −¼ produces a
 pole output of −⅛. Next the delayed +⅛ cancels that history,
 leaving zero. Rust export checks the channel contract before
-creating any source. An optimization preserving these four
+creating any source. The second fixture assigns ID 1 to the group,
+then fields `s2` and `s3` to its delays. The +½ tag appears at
+frame three. A duplicate ID would give two fields the same Rust
+name. The exporter refuses this case. An optimization preserving these four
 numbers must also preserve continuation, including the correct
 pending values of every stateful stage.
 

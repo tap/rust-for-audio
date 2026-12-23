@@ -107,25 +107,30 @@ const Meter = (() => {
       return ["epoch","generation","node","port","rate"].every(key => a[key] === b[key]);
     }
     return {
-      bind(b) { binding = {...b}; latest = null; }, // charge outstanding pull until ack
+      // Each new object identifies one subscription, even on a return to the same port.
+      bind({epoch,generation,node,port,rate}) {
+        binding = {epoch,generation,node,port,rate};
+        latest = null; // charge the outstanding pull until acknowledgement
+      },
       push(b, samples, stamp) {
-        if (!matches(b,binding) || !(samples instanceof Float32Array) ||
+        if (!matches(b,binding) || !Number.isFinite(stamp) || !(samples instanceof Float32Array) ||
           samples.length !== 256 || samples.buffer.byteLength !== 1024) return false;
-        latest = {...b, samples:samples.slice(), stamp};
+        latest = {binding, samples:samples.slice(), stamp};
         return true;
       },
       pull() {
         if (pending || !latest || count >= 999999) return null;
-        pending = {...latest, id:++count};
+        const {binding:source,samples,stamp} = latest;
+        pending = {binding:source, stamp, id:++count};
         latest = null;
-        return pending;
+        return {...source, samples, stamp, id:pending.id};
       },
       accept(id, now) {
         if (!pending || pending.id !== id) return false;
         const item = pending;
         pending = null;
         const age = now - item.stamp;
-        return matches(item,binding) && age >= 0 && age <= 100;
+        return item.binding === binding && age >= 0 && age <= 100;
       }
     };
   }

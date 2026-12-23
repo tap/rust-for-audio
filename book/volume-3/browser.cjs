@@ -20,7 +20,18 @@ const path = require("node:path");
     const key = k => page.keyboard.press(k);
     const click = id => page.click("#"+id);
     const text = id => page.textContent("#"+id);
-    const focus = () => page.locator(":focus").getAttribute("id");
+    const focus = () => page.evaluate(()=>document.activeElement.id);
+    async function activate(id, step="Tab") {
+      for(let i=0;i<55;i++) {
+        if(await focus()===id) return key("Enter");
+        await key(step);
+      }
+      throw new Error("Unreachable button "+id);
+    }
+    async function keyboardSession() {
+      await activate("save");
+      return page.inputValue("#text");
+    }
     const shot = label => process.env.FOLD_SHOTS ?
       page.screenshot({path:path.join(process.env.FOLD_SHOTS,label+".png"),fullPage:true}) : null;
     await shot("fold");
@@ -35,11 +46,27 @@ const path = require("node:path");
     await key("Enter");
     assert.match(await text("status"),/Out 2 ch → delay #3 In 1 ch/);
     assert.equal(await focus(),"node2");
-    await click("node1"); await click("pair");
+    assert.equal(await text("revision"),"Revision 1");
+    await activate("node1","Shift+Tab"); await activate("pair");
     assert.equal(await text("revision"),"Revision 2");
-    await click("undo");
     assert.equal(await focus(),"node1");
+    assert.equal(await keyboardSession(),
+      "F2;R1;750;2;7.1.2.3.4.5.6;parallel<(gain(4)|delay(2)),(gain(4)|delay(2))>");
+    await activate("undo");
+    assert.equal(await text("revision"),"Revision 3");
+    assert.equal(await focus(),"node1");
+    assert.equal(await keyboardSession(),"F2;R1;750;2;1.2.3;(gain(4)|delay(2))");
+
+    await page.reload();
+    await activate("node1"); await activate("swap");
+    assert.equal(await text("revision"),"Revision 2");
+    const swapped=await keyboardSession();
+    assert.equal(swapped,"F2;R1;750;2;1.3.2;(delay(2)|gain(4))");
+    await page.reload();
     await page.dragAndDrop("#node2","#node3");
+    assert.equal(await text("revision"),"Revision 2");
+    await click("save");
+    assert.equal(await page.inputValue("#text"),swapped);
     await click("show");
     assert.equal(await page.inputValue("#text"),"(delay(2)|gain(4))");
     await click("undo");

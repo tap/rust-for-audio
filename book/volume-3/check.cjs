@@ -19,6 +19,7 @@ const run = (cmd,args) => cp.execFileSync(cmd,args,{encoding:"utf8"}).trim();
 const tasks = [
   function entry() {
     eq(trace(F.start,[0.5,-0.25,0,0]), [0,0,0.25,-0.125]);
+    eq(trace("(gain(4)|delay(3))",[0.5,-0.25,0,0,0]), [0,0,0,0.25,-0.125]);
     assert.notDeepEqual(trace("gain(2)",[0.5]),[0.25]);
     const html = fs.readFileSync(path.join(__dirname,"desk/index.html"),"utf8");
     for (const asset of ["model.js","analysis.js","editor.js"]) {
@@ -27,13 +28,23 @@ const tasks = [
     }
   },
   async function tuning() {
-    const e=F.model(),grant={}, send=M.control(e,grant);
+    const e=F.model(),grant={};
+    let entries=0;
+    const send=M.control({
+      commit(...args) { entries++; return e.commit(...args); }
+    },grant);
+    const state=()=>[entries,e.snapshot().revision];
     await assert.rejects(send({},'["hz",500,1]'), /denied/);
+    eq(state(),[0,1]);
     await assert.rejects(send(grant,'["hz",19,1]'), /frequency/);
+    eq(state(),[1,1]);
     await assert.rejects(send(grant,'["open",200,1]'), /invalid/);
+    eq(state(),[1,1]);
     eq(await send(grant,'["hz",500,1]'),2);
+    eq(state(),[2,2]);
     await assert.rejects(send(grant,'["level",4,1]'), /stale/);
-    eq(e.snapshot().hz,500);
+    eq(state(),[3,2]);
+    eq(e.snapshot().hz,500); eq(e.snapshot().level,2);
   },
   async function levels() {
     const e=F.model(),grant={}, send=M.control(e,grant);
@@ -75,6 +86,14 @@ const tasks = [
     eq(F.encode(F.decode(old)),"F2;R1;750;2;5;gain(4)");
     for (const t of [old.replace("F1","F3"),old.replace("R1","R0"),
       old.replace("750","750.0"),old.replace("5;","5.1;")]) assert.throws(()=>F.decode(t));
+    const e=F.model();
+    const full=e.commit("load","F2;R1;750;2;999999;gain(4)");
+    assert.throws(()=>e.commit("import","gain(4)"),/node ID exhausted/);
+    eq(e.snapshot(),full);
+    const reopened=e.commit("load","F2;R1;750;2;6;gain(4)");
+    eq(reopened.revision,3);
+    assert.throws(()=>e.commit("set",8,6,full.revision),/stale draft/);
+    eq(e.commit("import","gain(4)").tree.id,7);
   },
   function identities() {
     const e=F.model("(gain(4)|gain(4))");
@@ -124,14 +143,22 @@ const tasks = [
     for (const t of ["planar_section<gain(2)>","with_block<2>(gain(4))",
       "oversample<2,gain(4)>"]) assert.throws(()=>doc(t));
     eq(F.describe(doc("parallel<delay(2),delay(2)>").tree).latency,2);
+    const p=F.plan(doc("parallel<(gain(4)|delay(2)),delay(2)>").tree);
+    const input=[[0.5,0],[0,-0.25],[0,0],[0,0]];
+    eq(input.map(frame=>p.tick(frame)),[[0,0],[0,0],[0.25,0],[0,-0.25]]);
   },
   function rollback() {
     const e=F.model("parallel<delay(2),delay(2)>"),a=e.snapshot();
+    const saved=F.encode(a);
     assert.throws(()=>e.commit("set",3,3),/delay #2 Out .*delay #3 Out/);
     eq(e.snapshot(),a);
+    eq(F.encode(e.snapshot()),saved);
+    const reopened=e.commit("load",saved);
+    eq(F.encode(reopened),saved);
+    eq(reopened.revision,a.revision+1);
     e.commit("swap",null,1);
-    assert.throws(()=>e.commit("set",2,2,1),/stale/);
-    eq(e.snapshot().revision,2);
+    assert.throws(()=>e.commit("set",2,2,reopened.revision),/stale/);
+    eq(e.snapshot().revision,3);
   },
   function language() {
     for (const x of ["gain(-0)","gain(04)","gain(9)"," delay(1)","delay(1)\n",
@@ -148,6 +175,36 @@ const tasks = [
     const d=doc("delay(1)"), a=F.plan(d.tree),b=F.plan(d.tree);
     eq(a.tick([0.5]),[0]); eq(b.tick([0]),[0]); eq(a.tick([0]),[0.5]);
     eq(a.tick([1.01]),[0]); eq(a.tick([0]),[0]); eq(a.replacements(),1);
+    const g=doc("gain(4)").tree, log=[];
+    const probe={id:g.id,port:"Out",push:x=>log.push(x)};
+    const gains=[F.plan(g,probe),F.plan(g)];
+    g.value=-4;
+    eq(F.plan(g).tick([0.5]),[-0.25]);
+    for(const p of gains) eq(p.tick([0.5]),[0.25]);
+    g.value=20;
+    assert.throws(()=>F.plan(g),/Gain/);
+    g.id=99;
+    for(const p of gains) eq(p.tick([0.5]),[0.25]);
+    probe.id=99; probe.port="In";
+    eq(gains[0].tick([0.5]),[0.25]);
+    eq(log,[0.25,0.25,0.25]);
+
+    const pole=doc("pole(2)").tree, poles=[F.plan(pole),F.plan(pole)];
+    for(const p of poles) eq(p.tick([0.5]),[0.125]);
+    pole.value=8;
+    for(const p of poles) eq(p.tick([0]),[0.09375]);
+    pole.value=Infinity;
+    for(const p of poles) eq(p.tick([0]),[0.0703125]);
+
+    const stereo=F.plan(doc("parallel<delay(1),delay(1)>").tree);
+    eq(stereo.tick([0.25,0.5]),[0,0]);
+    Reflect.set(stereo.meta,"channels",1);
+    assert.throws(()=>stereo.tick([0]),/incomplete/);
+    eq(stereo.tick([0,0]),[0.25,0.5]);
+    eq(stereo.replacements(),0);
+    Reflect.set(a.meta,"channels",0);
+    assert.throws(()=>a.tick([]),/incomplete/);
+
     for(let q=-8;q<=8;q++) for(let n=1;n<=8;n++) {
       const x=Array.from({length:16},(_,i)=>(i-8)/16);
       const y=trace("(gain("+q+")|delay("+n+"))",x);
@@ -164,6 +221,20 @@ const tasks = [
     for(let i=0;i<9;i++) e.commit("set",i,2);
     for(let i=0;i<8;i++) e.commit("undo");
     assert.throws(()=>e.commit("undo"));
+
+    const nearLimit=F.model();
+    nearLimit.commit("load","F2;R1;750;2;999997;gain(4)");
+    nearLimit.commit("set",5,999997);
+    const paired=nearLimit.commit("pair",null,999997);
+    const before=nearLimit.commit("undo");
+    eq([before.canUndo,before.canRedo],[true,true]);
+    for(const [op,value] of [["append","delay"],["pair",null],["import","gain(4)"]]) {
+      assert.throws(()=>nearLimit.commit(op,value,999997),/node ID exhausted/);
+      eq(nearLimit.snapshot(),before);
+    }
+    eq(nearLimit.commit("redo").tree,paired.tree);
+    nearLimit.commit("undo");
+    eq(nearLimit.commit("undo").tree.value,4);
   },
   function publication() {
     const b=M.boundary(),a=b.request();
@@ -203,6 +274,28 @@ const tasks = [
       s.push(c,data,0); eq(s.accept(s.pull().id,101),false);
       eq(s.push(c,new Float32Array(500).subarray(0,256),0),false);
     }
+    const s=M.pulls(), data=new Float32Array(256);
+    for(const target of [b,{...b,port:"In"},{...b,generation:2}]) {
+      s.bind(b); s.push(b,data,0);
+      const old=s.pull(), id=old.id;
+      s.bind({...b,port:"In"});
+      if(target.port==="Out") s.bind(target);
+      Object.assign(old,target);
+      s.push(target,data,5);
+      eq(s.pull(),null);
+      eq(s.accept(id,5),false);
+      const fresh=s.pull();
+      eq(s.accept(id,6),false);
+      eq(s.accept(fresh.id,6),true);
+    }
+    s.bind(b); s.push(b,data,0);
+    const expired=s.pull(), id=expired.id;
+    expired.stamp=100; expired.id++;
+    s.push(b,data,100);
+    eq(s.accept(expired.id,101),false);
+    eq(s.pull(),null);
+    eq(s.accept(id,101),false);
+    eq(s.accept(s.pull().id,101),true);
   },
   function probes() {
     const d=doc(F.start), z=F.render(d,8,"impulse");
@@ -219,17 +312,31 @@ const tasks = [
     assert.throws(()=>F.read("gain(2);system()"));
   },
   function generated() {
-    assert.throws(()=>F.exportRust(doc("parallel<gain(1),gain(2)>")));
+    assert.throws(()=>F.exportRust(doc("parallel<gain(1),gain(2)>")),/mono/);
+    const delays="(delay(1)|delay(2))";
+    assert.throws(()=>F.exportRust({tree:F.read(delays)}),/ID/);
+    for(const id of [undefined,0,1.5,"3",1000000,2]) {
+      const d=doc(delays);
+      d.tree.right.id=id;
+      assert.throws(()=>F.exportRust(d),/ID/);
+    }
+    const stage=F.exportRust(doc(delays));
+    assert.ok(stage.includes("s2: [f32; 1]") && stage.includes("s3: [f32; 2]"));
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),"fold-"));
     try {
-      const text="((gain(-4)|delay(2))|pole(4))";
       const src=path.join(dir,"main.rs"),exe=path.join(dir,"tick");
-      fs.writeFileSync(src,F.exportRust(doc(text))+"\n"+fs.readFileSync(path.join(__dirname,"witness.rs")));
-      for (const opt of [[],["-O"]]) {
-        run("rustc",["+1.88.0","--edition=2024","-Dwarnings",...opt,src,"-o",exe]);
-        eq(run(exe,[]),"0 0 -0.125 0");
+      const witness=fs.readFileSync(path.join(__dirname,"witness.rs"),"utf8");
+      for(const [text,expected] of [
+        ["((gain(-4)|delay(2))|pole(4))",[0,0,-0.125,0]],
+        [delays,[0,0,0,0.5]]
+      ]) {
+        fs.writeFileSync(src,F.exportRust(doc(text))+"\n"+witness);
+        for (const opt of [[],["-O"]]) {
+          run("rustc",["+1.88.0","--edition=2024","-Dwarnings",...opt,src,"-o",exe]);
+          eq(run(exe,[]),expected.join(" "));
+        }
+        eq(trace(text,[0.5,-0.25,0,0]),expected);
       }
-      eq(trace(text,[0.5,-0.25,0,0]),[0,0,-0.125,0]);
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
   },
   function bounce() {
