@@ -2,10 +2,18 @@
 import unittest
 from unittest.mock import patch
 
+from pdf_assets import subsets
 from reader import destination, plan, render_module, standalone, verify
 
 
 class ReaderTests(unittest.TestCase):
+    def test_pdf_inventory(self):
+        report = "header\nline\nABCDEF+DejaVu-Sans CID TrueType Identity-H yes yes yes 1 0"
+        self.assertEqual(subsets(report), {"DejaVu-Sans"})
+        for changed in ("", report.replace("Sans", "Unknown"), report.replace("yes", "no", 1)):
+            with self.assertRaises(ValueError):
+                subsets(changed)
+
     def test_index(self):
         first = "1. [I.01–02 · A](foundations/README.md)"
         second = "2. [I.03–04 · B](foundations/MORE.md)"

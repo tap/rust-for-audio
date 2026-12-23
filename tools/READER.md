@@ -17,7 +17,7 @@ uploaded.
 
 Start from a clean checkout in Bash on x86-64 Linux with Git, Rust
 1.88.0 including Clippy and rustfmt, Python 3.12 with venv, Pandoc 3,
-Poppler, Pango and DejaVu fonts. The [workflow](../.github/workflows/reader.yml)
+Poppler, Fontconfig, dpkg-query, Pango and DejaVu fonts (core and extra). The [workflow](../.github/workflows/reader.yml)
 lists Ubuntu packages. Prepare the development environment online.
 
 ```bash

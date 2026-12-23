@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import unicodedata
 from urllib.parse import urljoin, urlsplit
 
+from pdf_assets import verify_fonts, with_notice
 from bs4 import BeautifulSoup
 from weasyprint import HTML, CSS
 
@@ -181,7 +182,7 @@ def build(source=None):
     groups = plan(committed("README.md", revision), names)
     markup, checks = book(groups, revision)
     style = committed("tools/reader.css", builder).replace("REVISION", revision[:7])
-    document = HTML(string=markup).render(stylesheets=[CSS(string=style)])
+    document = HTML(string=with_notice(markup)).render(stylesheets=[CSS(string=style)])
     for i, page in enumerate(document.pages, 1):
         for box in page._page_box.descendants():
             if hasattr(box, "text"):
@@ -190,6 +191,7 @@ def build(source=None):
     with TemporaryDirectory(dir=PDF.parent) as scratch:
         draft = Path(scratch) / PDF.name
         document.write_pdf(draft)
+        verify_fonts(draft)
         pages = run("pdftotext", "-raw", draft, "-").strip().split("\f")
         verify(pages, checks, revision)
         web = Path(scratch) / WEB.name

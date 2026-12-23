@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 from weasyprint import HTML
 
+from pdf_assets import verify_fonts, with_notice
 from reader import check, committed, plan, REPO, run, standalone
 
 VOLUMES = {
@@ -335,7 +336,7 @@ def publish(numbers, portable=False):
     with TemporaryDirectory(dir=OUT) as work:
         web, pdf, sums = [Path(work) / path.name for path in paths]
         web.write_text(markup, encoding="utf-8")
-        book = HTML(string=standalone(print_body, style)).render()
+        book = HTML(string=standalone(with_notice(print_body), style)).render()
         for i, page in enumerate(book.pages, 1):
             for box in page._page_box.descendants():
                 if hasattr(box, "text"):
@@ -343,6 +344,7 @@ def publish(numbers, portable=False):
                           box.position_y + box.height < page.height - 15,
                           f"overflow on page {i} {box.text[:60]}")
         book.write_pdf(pdf)
+        verify_fonts(pdf)
         count = verify(pdf, edition.checks, rev)
         sums.write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
                                 for f in (web, pdf)))

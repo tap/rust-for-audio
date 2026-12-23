@@ -42,7 +42,7 @@ jobs:
       - name: Prepare the local renderer
         run: |
           sudo apt-get update
-          sudo apt-get install -y pandoc python3.12-venv poppler-utils fonts-dejavu-core libpango-1.0-0 libpangoft2-1.0-0
+          sudo apt-get install -y pandoc python3.12-venv poppler-utils fontconfig fonts-dejavu-core fonts-dejavu-extra libpango-1.0-0 libpangoft2-1.0-0
           /usr/bin/python3.12 -m venv .venv
           .venv/bin/python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r tools/requirements.txt
       - name: Check the index and render the selected revision
