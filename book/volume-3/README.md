@@ -70,13 +70,17 @@ The commands above passed on Debian x86-64. On this host Node and
 the browser needed permission for child processes. Rust 1.88.0
 edition 2024 with warnings denied produced the predicted generated
 trace in both debug and optimized builds. The browser test exercised
-keyboard rejection and repair, direct pointer drag, undo, a nested
+keyboard rejection, pointer repair, direct pointer drag, undo, a nested
 selection removed by undo, a numeric readout, mobile horizontal fit,
 session round trip, invalid text, a 192,044-byte download and matched
 and denied host *doubles*. An earlier review found that undo always
 focused the root when the selected leaf disappeared. The revised
 test requires the surviving lane instead. See the separate desktop
 record for Rust host coverage.
+
+The current browser check additionally requires keyboard repair,
+undo and swap. It compares the complete session after a keyboard
+swap with one after dragging from the same initial state.
 
 The browser renders the current view synchronously. Live installation,
 overlap, recording, throughput, callback safety, real renderer stalls
