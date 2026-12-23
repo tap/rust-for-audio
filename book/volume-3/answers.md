@@ -212,7 +212,9 @@ buffers and any simultaneous replacement path.
 The outstanding A reply must be acknowledged and discarded. Only
 the latest B frame survives the intervening pushes. In the test
 its counter is 200. Age 100 ms passes and 101 ms fails. A port
-change also invalidates an earlier reply. During a fade identify
+change also invalidates an earlier reply. Returning to Out creates
+another subscription. Rewriting the consumer's copy cannot alter
+the private identity or acquisition time. During a fade identify
 individual generation traces separately. A mixed trace needs
 both identities and the transition interval.
 

@@ -233,6 +233,28 @@ const tasks = [
       s.push(c,data,0); eq(s.accept(s.pull().id,101),false);
       eq(s.push(c,new Float32Array(500).subarray(0,256),0),false);
     }
+    const s=M.pulls(), data=new Float32Array(256);
+    for(const target of [b,{...b,port:"In"},{...b,generation:2}]) {
+      s.bind(b); s.push(b,data,0);
+      const old=s.pull(), id=old.id;
+      s.bind({...b,port:"In"});
+      if(target.port==="Out") s.bind(target);
+      Object.assign(old,target);
+      s.push(target,data,5);
+      eq(s.pull(),null);
+      eq(s.accept(id,5),false);
+      const fresh=s.pull();
+      eq(s.accept(id,6),false);
+      eq(s.accept(fresh.id,6),true);
+    }
+    s.bind(b); s.push(b,data,0);
+    const expired=s.pull(), id=expired.id;
+    expired.stamp=100; expired.id++;
+    s.push(b,data,100);
+    eq(s.accept(expired.id,101),false);
+    eq(s.pull(),null);
+    eq(s.accept(id,101),false);
+    eq(s.accept(s.pull().id,101),true);
   },
   function probes() {
     const d=doc(F.start), z=F.render(d,8,"impulse");
