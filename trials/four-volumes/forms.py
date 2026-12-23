@@ -30,13 +30,13 @@ code,pre{font:9pt/1.28 "DejaVu Sans Mono";white-space:pre-wrap}
 blockquote p{margin:0}
 section,h1:not(:first-child),.new{break-before:page}
 article{break-inside:avoid}
-article li{font-size:9pt;list-style:none;margin:0;height:15mm;border-bottom:.5pt solid #bccacc}
+article li{font-size:9pt;list-style:none;margin:0;height:14mm;border-bottom:.5pt solid #bccacc}
 article ul{padding-left:0}
 article h3{margin-bottom:2mm}
-article{height:84mm}
+article{height:80mm}
 .long li{height:24mm}
 table{width:100%;border-collapse:collapse;font:9.2pt/1.28 "DejaVu Sans"}
-th,td{text-align:left;vertical-align:top;padding:2mm;border-bottom:.6pt solid #a0beba}
+th,td{text-align:left;vertical-align:top;padding:1.75mm 2mm;border-bottom:.6pt solid #a0beba}
 th{background:#184555;color:white}
 td:first-child{white-space:nowrap;color:#006c64;font-weight:bold}
 tr{break-inside:avoid}

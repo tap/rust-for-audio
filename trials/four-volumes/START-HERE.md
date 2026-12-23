@@ -45,8 +45,7 @@ Use the assigned references and compiler messages. Disable AI completions.
 Leave unassigned checks, hints and worked answers closed until debrief.
 HTML source links show fixed text. Edit the extracted files only where
 directed. Back up edits before replacing files. Use only the offline
-exercises. Read the hardware, desktop-host and generated code experiments
-as evidence. Leave devices stopped. Never play diagnostic probes.
+exercises. Read the hardware, desktop-host and native JIT reports as evidence. Leave devices stopped. Never play diagnostic probes.
 
 ## Keep your project across sessions
 
@@ -78,11 +77,15 @@ ls Cargo.toml src/main.rs
   its table.
 - **II · Relay.** Reopen Bash in **Reader/source**. Follow II.01 into
   **book/volume-2**. Resume there. Keep one practice.rs for all six repairs.
-  Compare the three contract files before the II.14 local exercise.
+  For each repair run the named check on your unchanged function first.
+  Record its failure, edit it and rerun to check both builds. Read all
+  three contract files before II.14.
 - **III · Fold.** Return to **Reader/source**. Open
   **book/volume-3/desk/index.html** in the browser. Use the browser route.
   Skip the optional desktop build. Copy session text and the displayed
   revision separately before reload. Mark browser observations as local.
+  Run the III.28 check on its two trusted Rust fixtures only. Never
+  compile an imported program.
 - **IV · The Audio Compiler.** Start and resume in
   **Reader/source/book/volume-4**. Restore each experimental change before
   continuing. Keep your IV.34 trace. Record which program ran.

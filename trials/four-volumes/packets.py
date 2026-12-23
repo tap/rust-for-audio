@@ -45,18 +45,20 @@ def sources():
     require(BOOK[:7] in doc.header.get_text(), "wrong reader")
     require(not doc.select("section.answers, #answers"), "answer section")
     linked = {a.h2.get_text(): a.pre.get_text() for a in doc.select("article.source")}
-    require(len(linked) == 121, "embedded source count")
+    require(len(linked) == 117, "embedded source count")
     for path, text in linked.items():
         require(files[path].decode() == text, path)
     reader = set(linked) | {"rust-toolchain.toml", "tools/pilot-preflight.sh",
                             "pilot/README.md", "foundations/answers/check_borrow.rs"}
     for path in files:
         if path.startswith(("foundations/", "book/", "tests/f07/desktop/")):
-            if path.startswith("foundations/answers/") or path.endswith("/answers.md"):
+            if path.startswith("foundations/answers/") or path.endswith(".md"):
                 continue
             if path.endswith(("/solution.rs", "/wrong.rs", "/REPLAY.md")):
                 continue
             reader.add(path)
+    withheld = {"foundations/REPLAY.md", *(f"book/volume-{n}/README.md" for n in (2, 3, 4))}
+    require(not reader.intersection(withheld), "instructor evidence in reader set")
     for path in reader:
         if path != "foundations/answers/check_borrow.rs":
             require(not re.search(r"/(answers[./]|solution[s./]|wrong\.rs)", path), path)

@@ -14,6 +14,17 @@ OUT = Path("target/four-volume-trial")
 
 class Trial(Edition):
     def chapter(self, doc, key, label, css=""):
+        if css != "answers":
+            for link in doc.select("a[href]"):
+                href = link["href"]
+                if href.startswith("#a"):
+                    link.replace_with(link.get_text() + " (at debrief)")
+                if href.endswith("/foundations/REPLAY.md"):
+                    link.replace_with("Replay notes withheld until debrief")
+                if any(href.endswith(f"/book/volume-{n}/README.md") for n in (2, 3, 4)):
+                    suffix = (" below" if link.get_text() == "complete checks"
+                              else " (see START-HERE)")
+                    link.replace_with(link.get_text() + suffix)
         if key == "intro":
             p = next(p for p in doc.select("p") if "The worked answers" in p.get_text())
             p.string = p.get_text().replace(
