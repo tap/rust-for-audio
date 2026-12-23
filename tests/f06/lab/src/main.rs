@@ -15,6 +15,7 @@ include!(concat!(env!("OUT_DIR"), "/work.rs"));
 #[derive(Default)]
 struct Row {
     ns: AtomicU64,
+    interval_ns: AtomicU64,
     applied: AtomicUsize,
     pending: AtomicUsize,
     completed: AtomicBool,
@@ -53,6 +54,7 @@ impl Log {
 
 struct Engine {
     state: State,
+    previous_start: Option<Instant>,
     events: Vec<Event>,
     log: Arc<Log>,
 }
@@ -70,6 +72,7 @@ impl Engine {
         assert!(ordered(&events));
         Self {
             state: RESET,
+            previous_start: None,
             events,
             log,
         }
@@ -102,6 +105,11 @@ impl Engine {
         );
         black_box((&block, &self.state, &service));
         let row = &self.log.rows[i];
+        // Reuse the work timer's entry reading. Row zero has no predecessor.
+        let interval = self.previous_start.replace(start).map_or(0, |previous| {
+            start.duration_since(previous).as_nanos() as u64
+        });
+        row.interval_ns.store(interval, Ordering::Relaxed);
         row.applied.store(service.applied, Ordering::Relaxed);
         row.pending.store(events.len(), Ordering::Relaxed);
         row.completed.store(service.completed, Ordering::Relaxed);
@@ -196,15 +204,16 @@ fn main() -> ExitCode {
         _ => return ExitCode::FAILURE,
     }
     let count = log.count();
-    println!("mode,start_frame,elapsed_ns,applied,pending,completed");
+    println!("mode,start_frame,elapsed_ns,applied,pending,completed,entry_interval_ns");
     for (i, row) in log.rows[..count].iter().enumerate() {
         println!(
-            "{mode},{},{},{},{},{}",
+            "{mode},{},{},{},{},{},{}",
             i * FRAMES,
             row.ns.load(Ordering::Relaxed),
             row.applied.load(Ordering::Relaxed),
             row.pending.load(Ordering::Relaxed),
-            u8::from(row.completed.load(Ordering::Relaxed))
+            u8::from(row.completed.load(Ordering::Relaxed)),
+            row.interval_ns.load(Ordering::Relaxed)
         );
     }
     eprintln!("calls={count} period_ns={PERIOD_NS} limit_ns={LIMIT_NS} live=unqualified");
@@ -247,11 +256,23 @@ mod tests {
         let mut e = Engine::new(Arc::clone(&log));
         for i in 0..4 {
             let mut block = [1.; FRAMES];
+            let previous = e.previous_start;
             e.tick(&mut block);
             assert_eq!(block, [0.; FRAMES]);
             assert!(!log.failed());
             assert_eq!(log.count(), i + 1);
             assert_eq!(log.rows[i].completed.load(Ordering::Relaxed), i % 2 == 0);
+            let interval = log.rows[i].interval_ns.load(Ordering::Relaxed);
+            if let Some(start) = previous {
+                assert_eq!(
+                    interval as u128,
+                    (e.previous_start.unwrap() - start).as_nanos()
+                );
+                assert!(interval >= log.rows[i - 1].ns.load(Ordering::Relaxed));
+            } else {
+                assert_eq!(i, 0);
+                assert_eq!(interval, 0);
+            }
         }
     }
 }

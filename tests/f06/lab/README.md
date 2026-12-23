@@ -98,6 +98,27 @@ retry. A successful parse produces a summary with unknown underrun and
 allocation counters. A physical observation above 666,666 ns returns 2.
 Any nonzero exit rejects the attempt.
 
+### Check the spacing between callbacks
+
+Fast work can still arrive in bursts. The last CSV column,
+`entry_interval_ns`, measures the time between successive entries into
+`Engine::tick` using the existing host clock readings. The first row
+uses zero because it has no predecessor. Each subsequent interval must
+be positive and at least as long as the preceding measured work on this
+serial stream. The parser rejects older six-column traces. Keep their
+original reader with them. The interval calculation and one additional
+atomic store are inside the new work timing window.
+
+In `summary.json`, `entry_intervals` reports 19,999 intervals, their
+minimum, maximum and sum from the first entry to the last. At the
+requested 64 frames and 48 kHz, uniform delivery would span about
+26.6653 s. Two descriptive counts flag intervals strictly shorter than
+half a period or longer than two periods. These comparisons use the
+unrounded period. Inspect the corresponding raw rows against independent
+driver and scheduling logs. Host entry times cannot establish the
+physical sample clock, prove a discontinuity or count underruns.
+Rehearsal runs as fast as possible. The counts do not affect exit status.
+
 Do not use these records as [V12 reports](../validate.py). This is a
 smaller pacing record. It lacks independent profile verification, full
 callback timing, discontinuity detection, allocation/free accounting,
@@ -128,3 +149,37 @@ calls. A clean-cache rehearsal completed 20,000 rows and reported a
 timing rejection. No physical device, private mirror, Actions dispatch,
 macOS or Windows build was exercised. No hardware qualification or
 distribution permissions follow.
+
+### Interval replay on Linux
+
+2026-12-23 UTC, `a43b43be02747e8af60beaec9df4f08d6af6ca19` based on
+`9260f699388d45d1e11ebb7f939d379a2d1b93a5`. Linux 6.18.64 x86-64,
+CPython 3.12.14, Rust and Cargo 1.88.0, Clippy 0.1.88, rustfmt 1.8.0.
+From `tests/f06/lab` with the locked dependency cache and local ALSA
+link setup described above, use a fresh temporary Cargo target directory
+per configuration.
+
+```bash
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked --offline -- -D warnings
+cargo test --locked --offline
+cargo clippy --all-targets --locked --offline --features device -- -D warnings
+cargo test --locked --offline --features device
+python3 -B test_observe.py -v
+python3 -B ../test_validate.py -v
+python3 -B observe.py rehearse
+env -u F06_ARM -u F06_DEVICE -u F06_EVIDENCE_ROOT python3 -B observe.py capture
+```
+
+Formatting, lint, three Rust tests per configuration and both sets of
+seven Python tests passed. The release rehearsal processed 20,000 rows.
+The final disarmed command exited 1 as expected. No sound device was
+exposed. No device stream, physical trial or platform qualification.
+
+The synthetic pause test preserves all work durations and the exact
+26,665,333,333 ns span. It detects one 3,333,335 ns interval followed
+by three of 666,666 ns. In separate disposable copies, comparing against
+the current work duration, rounding the half-period before comparison
+or replacing the maximum with 1,333,334 ns each failed its targeted
+test. Independent review and device evidence remain open.

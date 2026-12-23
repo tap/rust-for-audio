@@ -13,8 +13,10 @@ import uuid
 
 LAB = Path(__file__).resolve().parent
 BUDGET = "39e47e3295bdd78a33de42627b5edca6c38de95f32599be83258112750885c4f"
-LIMIT = 666_666
-PERIOD = 1_333_333
+RATE = 48_000
+PERIOD_NUMERATOR = 64 * 1_000_000_000
+PERIOD = PERIOD_NUMERATOR // RATE
+LIMIT = PERIOD // 2
 CALLS = 20_000
 
 
@@ -37,11 +39,17 @@ def duration(text):
 def summarize(stream, mode):
     rows = csv.reader(stream, strict=True)
     require(next(rows, []) == ["mode", "start_frame", "elapsed_ns", "applied",
-                               "pending", "completed"], "header")
-    times = []
+                               "pending", "completed", "entry_interval_ns"], "header")
+    times, intervals = [], []
     for i, row in enumerate(rows):
-        require(len(row) == 6 and row[0] == mode and row[1] == str(i * 64)
-                and row[3:] == ["8", "1", str(1 - i % 2)], f"shape at {i}")
+        require(i < CALLS and len(row) == 7 and row[0] == mode and row[1] == str(i * 64)
+                and row[3:6] == ["8", "1", str(1 - i % 2)], f"shape at {i}")
+        if i == 0:
+            require(row[6] == "0", "first interval")
+        else:
+            interval = duration(row[6])
+            require(interval >= times[-1], f"overlapping work at {i}")
+            intervals.append(interval)
         times.append(duration(row[2]))
     require(len(times) == CALLS, "coverage")
     return {
@@ -49,6 +57,13 @@ def summarize(stream, mode):
         "first_ns": times[0], "max_ns": max(times), "fade_max_ns": max(times[::2]),
         "p999_ns": sorted(times)[19_979], "above_limit": sum(t > LIMIT for t in times),
         "above_period": sum(t > PERIOD for t in times),
+        "entry_intervals": {
+            "count": len(intervals), "span_ns": sum(intervals),
+            "min_ns": min(intervals), "max_ns": max(intervals),
+            # Use the unrounded period for these descriptive counts.
+            "below_half_period": sum(t * RATE * 2 < PERIOD_NUMERATOR for t in intervals),
+            "above_two_periods": sum(t * RATE > PERIOD_NUMERATOR * 2 for t in intervals),
+        },
         "underruns": "unknown", "allocations": "unknown", "frees": "unknown",
     }
 
