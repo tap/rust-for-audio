@@ -1,0 +1,10 @@
+[package]
+name = "take"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+scoreboard = { path = "../volume-4/lab" }
