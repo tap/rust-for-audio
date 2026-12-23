@@ -24,16 +24,23 @@ fn iv_18_fusion() {
     let x = f32::from_bits(1);
     let mut strict = run("(gain(4)|gain(8))");
     assert_eq!(strict.tick(x).to_bits(), 0);
-    // 3/8 twice is too small to separate roundings on one least unit.
-    // Search for a separating witness for 3/8 followed by 5/8.
+    assert_eq!(strict.replaced, 0);
+
     let mut ordered = run("(gain(3)|gain(5))");
-    let witness = (1..64)
-        .find(|i| {
-            let v = f32::from_bits(*i);
-            ordered.tick(v) != v * (15. / 64.)
-        })
-        .unwrap();
-    println!("first differing input in subnormal units: {witness}");
+    assert_eq!(ordered.tick(1.0), 15.0 / 64.0);
+    let mut witness = None;
+    for i in 1..64 {
+        let v = f32::from_bits(i);
+        let separate = ordered.tick(v).to_bits();
+        let combined = (v * (15.0 / 64.0)).to_bits();
+        if separate != combined {
+            witness = Some((i, separate, combined));
+            break;
+        }
+    }
+    assert_eq!(ordered.replaced, 0);
+    assert_eq!(witness, Some((2, 1, 0)));
+    println!("first differing input, ordered and combined in subnormal units: {witness:?}");
 }
 
 #[test]
@@ -262,13 +269,17 @@ fn iv_34_recovery() {
     let mut y = vec![s.tick(0.5).unwrap()];
     let bad = s.request("(gain(3)|delay(9))").unwrap().prepare();
     assert!(matches!(s.complete(bad), Status::Error(_)));
+    assert_eq!(s.boundary(), Status::NoCandidate);
     assert_eq!(s.active(), Some(2));
     y.extend([-0.25, 0., 0.].map(|x| s.tick(x).unwrap()));
     assert_eq!(y, [0., 0., 0.25, -0.125]);
     assert_eq!(y, run("(gain(4)|delay(2))").render(&[0.5, -0.25, 0., 0.]));
     println!("bytecode generation 2 continues: {y:?}");
+    // Leave a fresh quarter in the old ring to expose unwanted state transfer.
+    assert_eq!(s.tick(0.5), Some(0.));
     offer(&mut s, "(gain(2)|delay(2))");
     assert_eq!(s.boundary(), Status::Installed(4));
+    assert_eq!(s.active(), Some(4));
     assert_eq!(s.reclaim(), Some(2));
     let z = [0.5, -0.25, 0., 0.].map(|x| s.tick(x).unwrap());
     assert_eq!(z, [0., 0., 0.125, -0.0625]);

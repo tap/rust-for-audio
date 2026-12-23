@@ -32,7 +32,9 @@ The ring ranges are [0,2) and [2,5). Both histories survive the end of every fra
 
 ## IV.08 · Follow the dependence, even through zero
 
-The startup bit patterns are 00000000 and 80000000 in hex. Scaling before storage records ¼, which emerges unchanged. Scaling after the ring stores ½ and uses the new unity gain on emission. The same constant-gain transfer function gives different control timing.
+With negative gain, the first order emits +0 (hex 00000000) and the second emits −0 (80000000). Both then emit −¼. Negative initial history reverses both signs. The first startup assertion fails even though the two sequences still differ in bits.
+
+For the gain change from ½ to unity, scaling before storage records ¼, which emerges unchanged. Scaling after the ring stores ½ and uses the new unity gain on emission. The same constant-gain transfer function gives different control timing.
 
 ## IV.09 · How long does a sample live?
 
@@ -48,11 +50,11 @@ Check the calling convention, available instructions, target byte order and floa
 
 ## IV.12 · One use, one definition
 
-The ordinary witness must return positive zero. Explicit mul_add returns −2⁻²⁶. Replacing plain scalar multiply spelling by the fast form violates a policy even on hardware producing the same result. The inspector rejects this mutation. It is a fixture-specific pattern check.
+In `iv_12_ssa` the local product rounds to one, so subtracting one gives positive zero. Explicit `mul_add` returns −2⁻²⁶. Replacing plain scalar multiply spelling by the fast form violates a policy even on hardware producing the same result. The inspector rejects this mutation. It is a fixture-specific pattern check.
 
 ## IV.13 · Fix the calling convention before the first call
 
-A narrow versioned bridge can hide context ownership, destruction and LLVM version details. It still needs separate build and compatibility evidence. The fixed kernel takes ½ and ¼ and returns ⅛. Its scalar signature cannot establish a future C++ ABI.
+A narrow versioned bridge can hide context ownership, destruction and LLVM version details. It still needs separate build and compatibility evidence. The linked `scale` returns ⅛. The linked `witness` returns positive zero. Removing the subtraction makes it return one and fails IV.13. IV.12's local arithmetic still passes, though repeating the separate IR inspection would catch the missing addition. Both functions use the C calling convention with mangled Rust names. This typed call requires no external symbol lookup.
 
 ## IV.14 · Can two gain implementations disagree at silence?
 
@@ -72,7 +74,9 @@ The total is 369 despite both individual limits passing. Once the individual len
 
 ## IV.18 · A fused loop can keep two roundings
 
-Two units times 3/8 round from ¾ to one. Multiplying by 5/8 rounds back to one. Combining the constants gives 30/64, which rounds to zero. A fused traversal can discard the temporary store and reload while retaining two separately rounded multiplies.
+At +1 FS both paths produce exactly 15/64. One subnormal unit gives zero either way. Two units times 3/8 round from ¾ to one. Multiplying by 5/8 rounds back to one. Combining the constants gives 30/64, which rounds to zero. The first tuple is (2, 1, 0) with zero replacements. In the separate tie check, half a unit rounds to the even count zero.
+
+Reversing the gains preserves the full-scale product but moves the first difference to (6, 2, 1). Six times 5/8 rounds to four, then 4 × 3/8 ties at 1½ and rounds to two. A fused traversal can discard the temporary store and reload while retaining both roundings. Try normal inputs of ±½ and ±1 FS and check for exact outputs of ±15/128 and ±15/64 respectively.
 
 ## IV.19 · How many frames are in a vector?
 
@@ -136,4 +140,6 @@ B's completion says nothing about A's readers. In the experiment A still has a r
 
 ## IV.34 · The note that outlived a bad edit
 
-Request 3 fails and generation 2 emits 0, 0, ¼, −⅛ over the four frames. Generation 4 emits 0, 0, ⅛, −1/16. With the final gain set to −2, only the last pair changes to −⅛ and +1/16. A fresh machine on rejection would have lost the stored ¼. The test names the active generation as well as comparing samples.
+Request 3 fails and generation 2 emits 0, 0, ¼, −⅛ over the four frames. Resetting on rejection would lose the first ¼. The extra strike then emits zero and leaves a new ¼ waiting behind one silent frame.
+
+Generation 4 starts empty and emits 0, 0, ⅛, −1/16. Carrying over the old ring and cursor would leak ¼ into the second output. With the final gain set to −2, only the last pair changes to −⅛ and +1/16.

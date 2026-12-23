@@ -123,12 +123,15 @@ fn iv_07_slots() {
 }
 #[test]
 fn iv_08_order() {
-    let mut left = build("(gain(-4)|delay(1))");
-    let mut right = build("(delay(1)|gain(-4))");
-    let a = left.render(&X);
-    let b = right.render(&X);
+    let left = checked("(gain(-4)|delay(1))");
+    let right = checked("(delay(1)|gain(-4))");
+    let a = Machine::start(Plan::lower(&left)).render(&X);
+    let b = Machine::start(Plan::lower(&right)).render(&X);
     assert_eq!(a, b);
-    assert_ne!(bits(&a), bits(&b));
+    assert_eq!(a[0].to_bits(), 0x0000_0000);
+    assert_eq!(b[0].to_bits(), 0x8000_0000);
+    assert_eq!(bits(&a), bits(&reference(&left, &X)));
+    assert_eq!(bits(&b), bits(&reference(&right, &X)));
     println!("zero bits {:08x} {:08x}", a[0].to_bits(), b[0].to_bits());
 }
 #[test]
@@ -165,13 +168,18 @@ fn iv_11_layout() {
 #[test]
 fn iv_12_ssa() {
     let z = 2f32.powi(-13);
-    assert_eq!(fixed::witness(1. + z, 1. - z).to_bits(), 0);
+    let product = (1. + z) * (1. - z);
+    assert_eq!(product, 1.);
+    assert_eq!((product - 1.).to_bits(), 0);
     assert_eq!((1. + z).mul_add(1. - z, -1.), -2f32.powi(-26));
 }
 #[test]
 fn iv_13_signature() {
-    let f: extern "C" fn(f32, f32) -> f32 = fixed::scale;
-    assert_eq!(f(0.5, 0.25), 0.125);
+    let scale: extern "C" fn(f32, f32) -> f32 = fixed::scale;
+    let witness: extern "C" fn(f32, f32) -> f32 = fixed::witness;
+    assert_eq!(scale(0.5, 0.25), 0.125);
+    let z = 2f32.powi(-13);
+    assert_eq!(witness(1. + z, 1. - z).to_bits(), 0);
 }
 #[test]
 fn iv_14_scalar() {
