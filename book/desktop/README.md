@@ -36,6 +36,9 @@ to fetch dependencies for that lock before going offline. Return to
 the repository root. Use a trusted clean checkout and a private temp
 directory. Preserve the directory until you finish inspecting the build.
 
+If you staged III.01 in this shell, start at the `cd` line. The last
+command returns you to the repository root for the lesson checks.
+
 ```bash
 work=$(mktemp -d)
 python3 book/desktop/prepare.py "$work/fold"
@@ -49,6 +52,7 @@ cargo +1.94.1 clippy --workspace --all-targets --frozen -- -D warnings
 cargo +1.94.1 test --workspace --frozen
 cargo +1.94.1 build --frozen
 cargo +1.94.1 run --frozen -- --verify-policy
+cd -
 ```
 
 Inspect the staged `src/main.rs`, `tauri.conf.json` and `build.rs`.
@@ -57,7 +61,7 @@ tests check the navigation predicate and generated command permissions.
 A local editor request should succeed. A second webview, a remote
 origin or an unauthorized command should fail before any resource
 double runs. An old tag, empty body and JSON should fail in the handler.
-A valid request should work again. The final command reports the mock
+A valid request should work again. The binary reports the mock
 IPC check in the built binary.
 
 ## What a desktop tester still has to do

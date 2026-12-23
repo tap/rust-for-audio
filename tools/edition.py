@@ -245,7 +245,9 @@ def compact(text):
 def verify(pdf, checks, rev):
     pages = run("pdftotext", "-raw", pdf, "-").strip().split("\f")
     check(rev[:7] in pages[0], "cover revision")
-    lines = [line for page in pages for line in page.splitlines() if line.strip() != "•"]
+    # Poppler can split running titles across lines after the body text.
+    lines = [line for page in pages for line in page.partition("RUST FOR AUDIO")[0].splitlines()
+             if line.strip() != "•"]
     book = compact("".join(line for line in lines if not line.startswith(("RUST FOR AUDIO", "DRAFT /"))))
     offset = 0
     code = iter(lines)
