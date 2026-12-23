@@ -132,15 +132,22 @@ see histories from different host times.
 ## III.15 · Contracts
 
 Use `parallel<(gain(4)|delay(2)),delay(2)>`. Each lane first
-responds at frame two. A block wrapper lies outside the grammar,
+responds at frame two to simultaneous impulses. With staggered
+tags both outputs start silent for two frames. The left emits
++¼ alone at frame two and the right emits −¼ alone at frame
+three. If both cursors used the same slot, the right could read
+the left's newly stored tag in frame zero.
+
+A block wrapper lies outside the grammar,
 so parsing rejects it. A pair of different valid delays can
 parse and then fail composition. Removing a wrapper silently
 could change output counts, startup delay and partitioning.
 
 ## III.16 · Rollback
 
-The failed three-frame edit leaves both children at two. Cancel
-resets the inspector. Import `parallel<delay(3),delay(3)>`
+The failed three-frame edit leaves both children at two and
+preserves the revision. Cancel resets the inspector. Loading
+the same session advances the revision without changing its bytes. Import `parallel<delay(3),delay(3)>`
 for a valid atomic change. A command still pointing to the prior
 revision fails before mutation, regardless of whether a numeric
 ID happens to remain present.

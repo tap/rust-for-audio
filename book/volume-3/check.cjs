@@ -132,14 +132,22 @@ const tasks = [
     for (const t of ["planar_section<gain(2)>","with_block<2>(gain(4))",
       "oversample<2,gain(4)>"]) assert.throws(()=>doc(t));
     eq(F.describe(doc("parallel<delay(2),delay(2)>").tree).latency,2);
+    const p=F.plan(doc("parallel<(gain(4)|delay(2)),delay(2)>").tree);
+    const input=[[0.5,0],[0,-0.25],[0,0],[0,0]];
+    eq(input.map(frame=>p.tick(frame)),[[0,0],[0,0],[0.25,0],[0,-0.25]]);
   },
   function rollback() {
     const e=F.model("parallel<delay(2),delay(2)>"),a=e.snapshot();
+    const saved=F.encode(a);
     assert.throws(()=>e.commit("set",3,3),/delay #2 Out .*delay #3 Out/);
     eq(e.snapshot(),a);
+    eq(F.encode(e.snapshot()),saved);
+    const reopened=e.commit("load",saved);
+    eq(F.encode(reopened),saved);
+    eq(reopened.revision,a.revision+1);
     e.commit("swap",null,1);
-    assert.throws(()=>e.commit("set",2,2,1),/stale/);
-    eq(e.snapshot().revision,2);
+    assert.throws(()=>e.commit("set",2,2,reopened.revision),/stale/);
+    eq(e.snapshot().revision,3);
   },
   function language() {
     for (const x of ["gain(-0)","gain(04)","gain(9)"," delay(1)","delay(1)\n",

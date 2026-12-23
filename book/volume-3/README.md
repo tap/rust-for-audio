@@ -58,7 +58,7 @@ III.28 fixtures are compiled by the tests.
 | session, transactions | [Model](desk/model.js) | 08–12, 16, 19, 21–22, 30 |
 | hierarchy, plots | [Page controller](desk/editor.js) | browser |
 | grammar, contracts | [Model](desk/model.js) | 09, 13–17, 21–23, 26 |
-| runner, exporters | [Model](desk/model.js) | 14, 18, 23, 25, 27–30 |
+| runner, exporters | [Model](desk/model.js) | 14–15, 18, 23, 25, 27–30 |
 | generation | [Boundary and pulls](desk/analysis.js) | 20, 24 |
 | command, witness | [CLI](lab.cjs), [Rust caller](witness.rs) | 01, 28 |
 | checks, walkthrough | [Headless](check.cjs), [Chromium](browser.cjs) | 01–30, browser |
