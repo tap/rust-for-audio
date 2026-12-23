@@ -96,7 +96,7 @@ What should the filter produce at frames 0 and 1? What should the
 output be at frames 21,600 and 21,601? Does an impulse in the last
 frame of a bar change the first frame of the next bar?
 
-Copy the three files, then run all seven binary tests. Expect two
+Copy the three files, then run all eight binary tests. Expect two
 assertion failures.
 
 ```bash
@@ -116,10 +116,20 @@ before checking the repair.
 ### Write and measure the piece
 
 [output.rs](harbor/output.rs) specializes the I.15 file contract for
-this larger render. Leave the earlier one-second reader alone. A silent
-beat follows the eight bars, giving the filter and the delay time to
-finish. Processing all 950,400 frames at once and keeping the resulting
-vector are deliberate offline choices.
+this larger render. Leave the earlier one-second reader alone. After
+eight bars, feed one beat of zeros (28,800 frames) through the filter
+and delay. Stop at 950,400 frames and discard any remaining state.
+Processing that many frames at once and keeping the resulting vector
+are deliberate offline choices.
+
+Why stop by frame count? In `silent_pcm_can_hide_pole_state`, a
++½ impulse followed by 28,800 zeros leaves zero PCM counts. Yet
+[`to_bits`](https://doc.rust-lang.org/1.88.0/std/primitive.f32.html#method.to_bits)
+reads the pole sample's binary32 representation as the integer 2.
+With gradual underflow each unit here is 2⁻¹⁴⁹ FS. At two units,
+the next correction is −½ unit. Rounding to nearest with ties to
+even gives negative zero, leaving the state unchanged. A loop waiting
+for exact zero in the filter could run forever.
 
 The helper checks every sample before opening a new file. Scaling by
 32,768 and calling `round()` makes half-count ties go away from zero.
@@ -140,7 +150,7 @@ cargo +1.88.0 run --bin tone --frozen --release
 python3 "$PACKET/harbor_check.py" out/harbor.wav
 ```
 
-Expect the seven binary tests, library tests and doc example to pass.
+Expect the eight binary tests, library tests and doc example to pass.
 The [checker](harbor_check.py) expects 950,400 frames with a peak
 magnitude of 11,136 counts. The final 100 ms must be digital silence.
 The exact digest covers all file bytes on the pinned Linux setup. If

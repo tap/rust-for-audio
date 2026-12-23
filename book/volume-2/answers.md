@@ -7,13 +7,19 @@ shape seems plausible.
 
 ## II.01 · A fresh ring
 
+Both calls to `process` compile. The `Gain` specialization can call
+its implementation directly. The `dyn Stage` specialization uses
+the trait object's method table. Restoring the implicit `Sized`
+bound excludes only the latter because it applies to the referent.
+
 The reset discards +½. Two zeros then return two zeros. Without reset,
 the second zero retrieves the impulse. A gain has no previous sample
 to discard, so resetting it leaves its multiplier intact.
 
-Set the monitor multiplier to 0.5. The three levels become +¼, −⅛ and
-0 FS. A quarter-gain edit gives +⅛ on the very first sample. The
-empty slice drives no ticks and requires no special final index.
+Set the monitor multiplier to 0.5. The four levels become +¼, −⅛, 0
+and +1/16 FS. A quarter-gain edit gives +⅛ on the very first sample.
+Stopping one sample early leaves +⅛ at the end and all of −⅜ on
+the one-frame call. The empty slice drives no ticks.
 
 ## II.02 · Order and grouping
 
@@ -56,9 +62,15 @@ values against the first pair of lists.
 
 After validating the count, fill only the suffix beginning at the
 midpoint. Clearing the whole block passes a right-channel silence
-check while destroying the left tags.
+check while destroying the left tags. Starting one slot too late leaves
+−¼ on the right in the two-frame test and +⅛ in the single frame.
 
 ## II.06 · Compare two ratios
+
+The two nonzero midpoints are +¼. Cubing and weighting each by ¼
+gives 1/256. The center output combines both terms with ½ × (½)³,
+so the trace is [1, 18, 1, 0]/256 FS. Reset restores the same trace
+even after −¼. Negating the impulse reverses all three nonzero signs.
 
 The direct peaks in FS are 0.03125 folded and 0.09375 wanted. For
 the two-rate path the measured peaks round to 0.0138728 and 0.0692791.
@@ -84,6 +96,11 @@ and duplicating it replaces any distinct right value.
 
 ## II.08 · Scratch and history
 
+The fixture accepts `process` but rejects the `stage` argument to
+`render` with E0277. The earlier reborrow ends at the first call.
+Supplying `&mut gain` to the second lets the compiler infer the sized
+type `Gain` and still use the same object.
+
 The failed 17-frame request produces no slice. The next successful
 call starts [½, −¼, 0]. If the failed request had already fed zeros
 through the line, it would have displaced both tags. On the tested
@@ -99,6 +116,9 @@ If it started from a fresh line with just −¼, the caller would get
 0 and −¼. The guard in the failure fixture borrows a `Cell`. Sharing
 that counter between threads is forbidden, so transferring this guard
 fails with E0277. Longer lifetime cannot supply synchronization.
+An owned `Cell<u32>` is `Send` and fails the separate `Sync` check.
+A plain `u32` satisfies both, so using it alone as a transfer control
+would miss a mistaken sharing bound.
 
 ## II.10 · Events with the same timestamp
 
@@ -141,7 +161,8 @@ minimal tree is the package alone, with no selected features.
 The last response is +¼. Our custom panic handler conflicts with the
 one supplied by the deliberately linked standard library. An executable
 without that handler could accept the dependency. Check the dependency
-graph and final image independently.
+graph and final image independently. An unused dependency can vanish
+from the linked image. It still adds a node to the Cargo graph.
 
 ## II.14 · Change the implementation
 

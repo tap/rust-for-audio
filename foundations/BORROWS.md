@@ -108,9 +108,16 @@ cargo +1.88.0 run --locked --offline --bin tone
 **Task L.** Change the gain on the two mono frames to half. Pass the
 original buffer, preserve its storage and keep the empty call. Predict
 the caller's values after return. What would a negative gain do?
+Keep the supplied view and print statements. Check your own source
+as well as its output. The checker builds a temporary test copy twice,
+with and without optimization. It compares the address of the caller's
+samples across your edit, then calls your helper with three samples in
+a vector with spare capacity and with an empty vector. A failed check
+stops the command. We revisit writing tests at I.25.
 
 ```bash
-cargo +1.88.0 run --locked --offline --bin tone > borrow.txt && python3 "$PACKET/verify.py" borrow < borrow.txt
+cargo +1.88.0 run --locked --offline --bin tone
+python3 "$PACKET/verify.py" borrow src/main.rs
 ```
 
 ## I.11 · What does index two separate?

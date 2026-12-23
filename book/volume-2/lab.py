@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -20,11 +21,11 @@ def require(ok, why):
         raise SystemExit(why)
 
 
-def run(*cmd, cwd=ROOT, expect=0, env=None):
+def run(*cmd, cwd=ROOT, expect=0, env=None, stdout_only=False):
     job = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, env=env)
     if job.returncode != expect:
         raise SystemExit(f"{cmd} status {job.returncode}\n{job.stdout}{job.stderr}")
-    return job.stdout + job.stderr
+    return job.stdout if stdout_only else job.stdout + job.stderr
 
 
 def cargo(action, *args):
@@ -43,12 +44,31 @@ def repairs(directory, library, src, ids, correct, opt):
     print(src.name, *ids, "accepted" if correct else "rejected as predicted", *opt)
 
 
+def boundary_controls(directory, library, opt):
+    # Make each boundary fail independently, even if the other case is correct.
+    solution = Path("exercises/solution.rs").read_text()
+    for condition, label in [("== 1", "one"), ("> 1", "many")]:
+        source = solution.replace(
+            "process(&mut Gain(0.5), input);",
+            f"let n = input.len() - usize::from(input.len() {condition});"
+            "process(&mut Gain(0.5), &mut input[..n]);",
+        ).replace("data[mid..]", f"data[mid + usize::from(mid {condition})..]")
+        wrong = directory / f"skipped_{label}.rs"
+        wrong.write_text(source)
+        repairs(directory, library, wrong, ["01", "05"], False, opt)
+
+
 def mismatch(directory, library, case, code, line, column, old, new):
+    for opt in ([], ["-O"]):
+        diagnostic(directory, library, case, code, line, column, old, new, opt)
+
+
+def diagnostic(directory, library, case, code, line, column, old, new, opt):
     file = directory / (case + ".rs")
     text = Path("checks", file.name).read_text()
     require(text.count(old) == 1, "expected one repair")
     file.write_text(text)
-    cmd = [*RUST, "--extern", library, "--error-format=json", "--emit=metadata",
+    cmd = [*RUST, *opt, "--extern", library, "--error-format=json", "--emit=metadata",
            "--out-dir", directory, file]
     output = run(*cmd, expect=1)
     errors = [json.loads(row) for row in output.splitlines()]
@@ -61,7 +81,7 @@ def mismatch(directory, library, case, code, line, column, old, new):
                 for error in errors) == 1, output)
     file.write_text(text.replace(old, new))
     run(*cmd)
-    print(case, code, line, column, "and repair confirmed")
+    print(case, code, line, column, "and repair confirmed", *opt)
 
 
 def assembly(directory):
@@ -73,21 +93,66 @@ def assembly(directory):
     print(body[1].strip())
 
 
+TRIPLE = "x86_64-unknown-linux-gnu"
+
+
+def tree(engine, *flags):
+    # Keep Cargo diagnostics (including package-cache lock waits) out of the graph.
+    return run(*CARGO, "tree", "--frozen", "--target", TRIPLE, "-e", "normal,build,features",
+               "-f", "{p} {f}", *flags, cwd=engine, stdout_only=True).strip()
+
+
+def minimal_tree(engine):
+    graph = tree(engine, "--no-default-features")
+    require(graph == f"relay v0.1.0 ({engine})", f"unexpected minimal graph\n{graph}")
+    return graph
+
+
+def dependency_control(directory):
+    # The extra crate need never be referenced by Relay to violate this graph.
+    copy = directory / "injected"
+    shutil.copytree(ENGINE / "src", copy / "src")
+    manifest = (ENGINE / "Cargo.toml").read_text()
+    (copy / "Cargo.toml").write_text(manifest + '\n[dependencies]\nextra = { path = "extra" }\n')
+    extra = copy / "extra"
+    (extra / "src").mkdir(parents=True)
+    (extra / "Cargo.toml").write_text('[package]\nname="extra"\nversion="0.1.0"\nedition="2024"\n')
+    (extra / "src/lib.rs").write_text('pub fn announce() { println!("host only"); }\n')
+    run(*CARGO, "generate-lockfile", "--offline", cwd=copy)
+    try:
+        minimal_tree(copy)
+    except SystemExit as error:
+        require(str(error).startswith("unexpected minimal graph") and "extra v0.1.0" in str(error),
+                str(error))
+        print("unused standard-library dependency rejected by graph check")
+    else:
+        raise SystemExit("unexpected dependency accepted")
+
+
 def fixed(directory):
-    for flags in ([], ["--no-default-features"]):
-        print(cargo("tree", "-e", "features", "-f", "{p} {f}", *flags).strip())
-    cargo("build", "--no-default-features", "--lib", "--release")
-    archive = directory / "librelay.rlib"
+    print("host graph", tree(ENGINE))
+    print("minimal graph", minimal_tree(ENGINE))
+    build = directory / "minimal"
+    cargo("rustc", "--target-dir", build, "--target", TRIPLE, "--no-default-features",
+          "--lib", "--release", "--", "-C", "panic=abort", "-C", "embed-bitcode=yes")
+    archive = build / TRIPLE / "release/librelay.rlib"
     exe = directory / "fixed"
-    config = [*RUST, "-O", "-C", "panic=abort"]
-    run(*config, "--crate-type=rlib", "--crate-name=relay", "engine/src/lib.rs", "-o", archive)
-    cmd = [*config, "-C", "lto", "-C", "link-arg=-nostdlib", "-C", "link-arg=-static",
-           "-C", "link-arg=-no-pie", "--extern", f"relay={archive}", "checks/fixed.rs", "-o", exe]
+    cmd = [*RUST, "--target", TRIPLE, "-O", "-C", "panic=abort", "-C", "lto",
+           "-C", "link-arg=-nostdlib", "-C", "link-arg=-static", "-C", "link-arg=-no-pie",
+           "--extern", f"relay={archive}", "checks/fixed.rs", "-o", exe]
     run(*cmd)
-    symbols = run("nm", exe)
-    require(" T _start" in symbols and not run("nm", "-u", exe).strip() and
+
+    def inspect(*args):
+        result = run(*args, exe).strip()
+        print(" ".join(args), result or "(empty)", sep="\n")
+        return result
+
+    symbols = inspect("nm")
+    unresolved = inspect("nm", "-u")
+    dynamic = inspect("readelf", "-d")
+    require(re.search(r" T _start$", symbols, re.MULTILINE) and not unresolved and
             not re.search("malloc|alloc::|__rust_alloc|calloc|realloc", symbols) and
-            "NEEDED" not in run("readelf", "-d", exe), symbols)
+            "NEEDED" not in dynamic, "unexpected host link evidence")
     print("fixed host image, link only, no unresolved symbols")
     denied = run(*cmd, "--cfg", "planted", expect=1)
     require("E0152" in denied and "panic_impl" in denied, denied)
@@ -157,12 +222,18 @@ def main(directory):
     target = Path(os.environ.get("CARGO_TARGET_DIR", ENGINE / "target")).resolve()
     os.environ["CARGO_TARGET_DIR"] = str(target)
     library = f"relay={target}/debug/librelay.rlib"
-    require("host: x86_64-unknown-linux-gnu" in run("rustc","+1.88.0","-vV"),"use x86-64 Linux GNU")
-    if all_labs or len(args)==2 or number in ("07","09"):
+    require(f"host: {TRIPLE}" in run("rustc","+1.88.0","-vV"),"use x86-64 Linux GNU")
+    if all_labs or len(args)==2 or number in ("07","08","09"):
         cargo("build", "--lib")
     if len(args)==2:
         require(number in REPAIRS, "no editable task for that lesson")
-        repairs(directory, library, Path(args[1]), [number], True, [])
+        errors = []
+        for opt in ([], ["-O"]):
+            try:
+                repairs(directory, library, Path(args[1]), [number], True, opt)
+            except SystemExit as error:
+                errors.append(f"{opt or 'debug'}: {error}")
+        require(not errors, "\n".join(errors))
         return
     if all_labs:
         run(*CARGO,"fmt","--all","--","--check",cwd=ENGINE)
@@ -175,6 +246,7 @@ def main(directory):
             report = cargo("test", "--test", "listen", *flags)
             require("20 passed" in report,report)
             print("20 engine probes passed",*flags)
+            boundary_controls(directory, library, ["-O"] if flags else [])
             for src in ["starter.rs","wrong.rs","solution.rs"]:
                 repairs(directory,library,Path("exercises",src),REPAIRS,src=="solution.rs",
                         ["-O"] if flags else [])
@@ -187,12 +259,19 @@ def main(directory):
         print(report.strip())
     if all_labs or number=="07":
         mismatch(directory, library,"ports","E0271",4,34,"&mut Duplicate, 0.5","&mut relay::Left, 0.5")
+    if all_labs or number=="08":
+        mismatch(directory, library, "workspace", "E0277", 9, 25,
+                 "work.render(stage,", "work.render(&mut gain,")
     if all_labs or number=="09":
-        mismatch(directory, library,"foreign","E0277",5,20,"Guard<'static>","f32")
+        mismatch(directory, library, "foreign", "E0277", 5, 20,
+                 "Guard<'static>", "std::cell::Cell<u32>")
+        mismatch(directory, library, "sharing", "E0277", 4, 20,
+                 "std::cell::Cell<u32>", "u32")
     if all_labs or number=="12":
         assembly(directory)
     if all_labs or number=="13":
         fixed(directory)
+        dependency_control(directory)
     if all_labs or number=="14":
         foreign(directory)
 

@@ -4,10 +4,13 @@ include!(env!("REPAIRS"));
 // ANCHOR: tasks
 #[test]
 fn task01() {
-    let mut x = [0.5, -0.25, 0.0];
+    let mut x = [0.5, -0.25, 0.0, 0.125];
     monitor(&mut x);
-    assert_eq!(x, [0.25, -0.125, 0.0]);
-    monitor(&mut x[..0]);
+    assert_eq!(x, [0.25, -0.125, 0.0, 0.0625]);
+    let mut one = [-0.375];
+    monitor(&mut one);
+    assert_eq!(one, [-0.1875]);
+    monitor(&mut []);
 }
 #[test]
 fn task02() {
@@ -15,11 +18,14 @@ fn task02() {
 }
 #[test]
 fn task05() {
-    let mut p = [0.5, -0.125, 0.0, 0.75];
+    let mut p = [0.5, -0.125, -0.25, 0.75];
     assert!(!mute(&mut p[..3]));
-    assert_eq!(p, [0.5, -0.125, 0.0, 0.75]);
+    assert_eq!(p, [0.5, -0.125, -0.25, 0.75]);
     assert!(mute(&mut p));
     assert_eq!(p, [0.5, -0.125, 0.0, 0.0]);
+    let mut one = [-0.375, 0.125];
+    assert!(mute(&mut one));
+    assert_eq!(one, [-0.375, 0.0]);
     assert!(mute(&mut []));
 }
 #[test]
