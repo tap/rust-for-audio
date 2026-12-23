@@ -10,6 +10,9 @@ Partial evidence for R5, IV.17/20/33, V14/V17 and pending ADR 0006.
 [AUD-TGT-01](../../../docs/audits/target/REVIEW.md#admission-blockers)
 remains open. Keep generated calls disabled.
 
+See the [host link replay](LINK.md) for the startup objects and a
+search change that left both worker bytes and linker file names intact.
+
 ## Replay
 
 Start in Bash at the repository root. Use the trusted, stationary
