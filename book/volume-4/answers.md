@@ -140,4 +140,6 @@ B's completion says nothing about A's readers. In the experiment A still has a r
 
 ## IV.34 · The note that outlived a bad edit
 
-Request 3 fails and generation 2 emits 0, 0, ¼, −⅛ over the four frames. Generation 4 emits 0, 0, ⅛, −1/16. With the final gain set to −2, only the last pair changes to −⅛ and +1/16. A fresh machine on rejection would have lost the stored ¼. The test names the active generation as well as comparing samples.
+Request 3 fails and generation 2 emits 0, 0, ¼, −⅛ over the four frames. Resetting on rejection would lose the first ¼. The extra strike then emits zero and leaves a new ¼ waiting behind one silent frame.
+
+Generation 4 starts empty and emits 0, 0, ⅛, −1/16. Carrying over the old ring and cursor would leak ¼ into the second output. With the final gain set to −2, only the last pair changes to −⅛ and +1/16.

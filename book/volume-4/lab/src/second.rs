@@ -269,13 +269,17 @@ fn iv_34_recovery() {
     let mut y = vec![s.tick(0.5).unwrap()];
     let bad = s.request("(gain(3)|delay(9))").unwrap().prepare();
     assert!(matches!(s.complete(bad), Status::Error(_)));
+    assert_eq!(s.boundary(), Status::NoCandidate);
     assert_eq!(s.active(), Some(2));
     y.extend([-0.25, 0., 0.].map(|x| s.tick(x).unwrap()));
     assert_eq!(y, [0., 0., 0.25, -0.125]);
     assert_eq!(y, run("(gain(4)|delay(2))").render(&[0.5, -0.25, 0., 0.]));
     println!("bytecode generation 2 continues: {y:?}");
+    // Leave a fresh quarter in the old ring to expose unwanted state transfer.
+    assert_eq!(s.tick(0.5), Some(0.));
     offer(&mut s, "(gain(2)|delay(2))");
     assert_eq!(s.boundary(), Status::Installed(4));
+    assert_eq!(s.active(), Some(4));
     assert_eq!(s.reclaim(), Some(2));
     let z = [0.5, -0.25, 0., 0.].map(|x| s.tick(x).unwrap());
     assert_eq!(z, [0., 0., 0.125, -0.0625]);
