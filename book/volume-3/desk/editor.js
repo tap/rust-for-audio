@@ -92,12 +92,13 @@
     button.onclick = () => { selected=t.id; update(); status("Inspecting "+caption.textContent); };
     if (parent) {
       button.draggable=true;
-      button.ondragstart=e => e.dataTransfer.setData("text/plain",String(t.id));
+      const dragKey = id => editor.snapshot().revision+"."+id;
+      button.ondragstart=e => e.dataTransfer.setData("text/plain",dragKey(t.id));
       button.ondragover=e => e.preventDefault();
       button.ondrop=e => {
         e.preventDefault();
         const other = parent.left === t ? parent.right : parent.left;
-        if (e.dataTransfer.getData("text/plain") !== String(other.id))
+        if (e.dataTransfer.getData("text/plain") !== dragKey(other.id))
           return status("Only siblings can swap.",true);
         change("swap", null, parent.id);
       };

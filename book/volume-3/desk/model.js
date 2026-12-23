@@ -17,7 +17,7 @@ const Fold = (() => {
       name + " requires an integer from " + low + " to " + high);
     return x;
   }
-  function next(x) { return integer(x + 1, 1, limit, "revision"); }
+  function next(x, name) { check(x < limit, name + " exhausted"); return x + 1; }
   function ascii(text) {
     check(typeof text === "string" && text.length <= 1024 &&
       !/[^!-~]/.test(text), "use 1–1024 visible ASCII characters without spaces");
@@ -124,14 +124,15 @@ const Fold = (() => {
     let data, undo = [], redo = [], revision = 0, watermark = 0;
     function commit(op, value, id, expected = revision) {
       check(expected === revision, "stale draft");
-      const rev = next(revision);
+      const rev = next(revision, "revision");
       let high = watermark;
-      const mint = node => { node.id = high = next(high); };
+      const mint = node => { node.id = high = next(high, "node ID"); };
       let d = data && structuredClone(data);
       let reset = false;
       if (op === "load") {
         d = decode(value);
-        high = Math.max(high,...walk(d.tree).map(n => n.id));
+        // This revision starts a new session. Keep no previous ID reservations.
+        high = Math.max(...walk(d.tree).map(n => n.id));
         reset = true;
       } else if (op === "import") {
         d = {hz: data?.hz ?? 750, level: data?.level ?? 2, tree: read(value)};

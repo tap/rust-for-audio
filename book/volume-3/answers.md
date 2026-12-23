@@ -73,7 +73,9 @@ The canonical result is `F2;R1;750;2;5;gain(4)`. The missing
 level became two eighths. ID 5 survived. An unrecognized registry
 prevents loading. A gain has no sample history, but a saved pole
 would likewise start at zero. Delay contents, pending edits and
-undo stacks stay outside this format.
+undo stacks stay outside this format. At ID 999999 the import
+fails without a commit. Loading the record with ID 6 resets
+the allocator and the next import receives 7.
 
 ## III.09 · Identity
 
@@ -171,7 +173,9 @@ frame fails before either line advances, preserving +¼ and +½.
 Revisions 1, 2, 3 and 4 correspond to original, edit, undo
 and redo. Undo followed by a new edit abandons the redo branch.
 Eight undos following nine edits reach the first edit. A ninth
-would require a discarded snapshot. Old stream history describes
+would require a discarded snapshot. In the second test the pair
+used IDs 999998 and 999999. Undo keeps those numbers reserved.
+All three failed attempts preserve both stacks. Old stream history describes
 a different frame position and does not belong to this undo.
 
 ## III.20 · Publication

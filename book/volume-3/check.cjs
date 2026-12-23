@@ -75,6 +75,14 @@ const tasks = [
     eq(F.encode(F.decode(old)),"F2;R1;750;2;5;gain(4)");
     for (const t of [old.replace("F1","F3"),old.replace("R1","R0"),
       old.replace("750","750.0"),old.replace("5;","5.1;")]) assert.throws(()=>F.decode(t));
+    const e=F.model();
+    const full=e.commit("load","F2;R1;750;2;999999;gain(4)");
+    assert.throws(()=>e.commit("import","gain(4)"),/node ID exhausted/);
+    eq(e.snapshot(),full);
+    const reopened=e.commit("load","F2;R1;750;2;6;gain(4)");
+    eq(reopened.revision,3);
+    assert.throws(()=>e.commit("set",8,6,full.revision),/stale draft/);
+    eq(e.commit("import","gain(4)").tree.id,7);
   },
   function identities() {
     const e=F.model("(gain(4)|gain(4))");
@@ -194,6 +202,20 @@ const tasks = [
     for(let i=0;i<9;i++) e.commit("set",i,2);
     for(let i=0;i<8;i++) e.commit("undo");
     assert.throws(()=>e.commit("undo"));
+
+    const nearLimit=F.model();
+    nearLimit.commit("load","F2;R1;750;2;999997;gain(4)");
+    nearLimit.commit("set",5,999997);
+    const paired=nearLimit.commit("pair",null,999997);
+    const before=nearLimit.commit("undo");
+    eq([before.canUndo,before.canRedo],[true,true]);
+    for(const [op,value] of [["append","delay"],["pair",null],["import","gain(4)"]]) {
+      assert.throws(()=>nearLimit.commit(op,value,999997),/node ID exhausted/);
+      eq(nearLimit.snapshot(),before);
+    }
+    eq(nearLimit.commit("redo").tree,paired.tree);
+    nearLimit.commit("undo");
+    eq(nearLimit.commit("undo").tree.value,4);
   },
   function publication() {
     const b=M.boundary(),a=b.request();
