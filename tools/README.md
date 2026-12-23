@@ -78,7 +78,12 @@ Tested commit `5e58f24bfbe03d0b6895fb2fdc7d532ea18d19d2`, clean detached worktre
 
 ### CI and release boundary
 
-Every PR diff selects both jobs, including docs, shared lock changes, renames, deletions and unknown paths. No path classifier. The final job runs even on failure and requires both GitHub job identities and successful reports for the candidate merge SHA, Git tree, target and feature label. Simulated docs, lock and full cases passed. Missing, skipped, cancelled, failed, stale, wrong-input, target and feature results blocked. This only checks consistency. PR code can modify its own workflow. Review workflow changes independently before trusting a revision.
+The original two-job proof below now also requires the [collection](READER.md).
+Every PR selects the Rust and publication jobs. Same-repository PRs also
+run the collection regardless of paths. The final job runs even on failure
+and requires successful reports from all three jobs for the candidate
+merge SHA, Git tree, target and respective feature labels. A skipped
+collection on a fork cannot satisfy that check. Simulated docs, lock and full cases passed. Missing, skipped, cancelled, failed, stale, wrong-input, target and feature results blocked. This only checks consistency. PR code can modify its own workflow. Review workflow changes independently before trusting a revision.
 
 [Hosted run 50865054872](https://github.com/tap/rust-for-audio/actions/runs/50865054872) passed. Rust took 13 s, publication 63 s in parallel and the final check 4 s. No project cache restore, save, upload or deployment. Disposable hosted runners use contents read, no persisted checkout credential, no requested secrets, no write or identity permission. Runner images and apt repositories can change. No branch protection configured by this experiment. Job timeouts and cancellation constrain cost.
 
