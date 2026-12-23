@@ -1,5 +1,12 @@
 # F08 · Can one tested example survive both publishing paths?
 
+The original F08 evidence below covers the gain fixture. The current
+PR workflow additionally requires a collected-reader report for the
+same candidate tree and revision, with its own feature label. A
+missing, skipped, cancelled, failed or stale report blocks the final
+check. See the [reader policy](READER.md). This workflow does not
+configure repository branch protections or grant release approval.
+
 **Yes for this fixture, pending review.** [M1](../docs/ROADMAP.md) tests the plumbing for R1–2. The [two-page sample](../book/volume-1/src/gain.md) is outside lesson numbering. It assumes previously introduced Rust syntax. It cannot establish beginner pacing or transfer. Those need M2.
 
 ## Replay

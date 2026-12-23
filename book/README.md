@@ -2,6 +2,10 @@
 
 **Collected reader draft · I.01–IV.34**
 
+Treat pull request previews as untrusted. Run these commands only
+from a trusted, independently reviewed checkout. Automated builds
+stay private pending [distribution review](../tools/READER.md#distribution).
+
 Read [the opening](edition/opening.md) or enter at a volume boundary
 with a fresh, writable copy of the repository. Save the revision as
 part of your notes. Keep the terminal and your editor on the same

@@ -14,11 +14,12 @@ A four-volume technical book and companion software project for experienced C++ 
 ## Read the book
 
 Start with the [reading guide and source map](book/README.md).
-The [PDF workflow](https://github.com/tap/rust-for-audio/actions/workflows/reader.yml?query=branch%3Amain+event%3Apush)
-attaches **Four-volumes.pdf** on successful builds of the collection.
-Use the draft PR run for changes still under review. Signed-in downloads
-expire after 30 days. [Build the PDF and HTML](book/README.md#build-the-readers)
-from a clean source revision to keep a local copy.
+**Treat pull request previews as untrusted.** Read the changes before
+running any commands. Use a trusted, independently reviewed checkout
+for the labs and [build the PDF and HTML locally](book/README.md#build-the-readers).
+The [reader workflow](.github/workflows/reader.yml) checks the books
+without uploading them. Public PDF distribution awaits a separate
+[asset and notice review](tools/READER.md#distribution).
 
 | Start | Project | What you can test offline |
 |---|---|---|
@@ -34,11 +35,8 @@ table describe the intended destination.
 
 ## Read the current Rust lessons
 
-**[Download the Volume I trial reader](https://github.com/tap/rust-for-audio/actions/workflows/reader.yml?query=branch%3Amain+event%3Apush)**.
-Sign in to GitHub, open the latest successful run and select
-**Rust-for-Audio.pdf** under **Artifacts**. Each draft includes the
-lesson text below and links to its source files and worked answers.
-[Build it locally](tools/READER.md) if the download has expired.
+[Build the Volume I trial reader](tools/READER.md) for the lesson text
+below and links to source files, worked answers and replay notes.
 
 Follow one Cargo project through all 26 lessons of the Volume I draft.
 Start with an empty directory and finish by rendering *Glass Harbor*,

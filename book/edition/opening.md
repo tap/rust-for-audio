@@ -13,6 +13,10 @@ visible, then build a way to draw and translate the program.
 
 ## How to read this book
 
+**Pull request previews are untrusted.** Before running commands,
+use a trusted checkout that has been independently reviewed. The
+revision identifies the files. It cannot tell you whether they are safe.
+
 Start with Volume I if Rust is new to you. You should already be
 comfortable with signal processing, templates, buffers and the lifetime
 of C++ objects. The first lessons open in a shell. Keep a text editor

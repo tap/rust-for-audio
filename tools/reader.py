@@ -125,8 +125,8 @@ def book(groups, revision):
 <div class="title">Rust &amp; Sound</div>
 <div class="deck">Foundations &nbsp; / &nbsp; I.01–{last} &nbsp; / &nbsp; Reader draft</div>
 {waveform()}<nav>{''.join(contents)}</nav>
-<div class="notes">Each lesson builds on the same Cargo project. Select a lesson above to begin.
-Follow the links for source files, worked answers and replay notes.<br>
+<div class="notes"><strong>Pull request previews are untrusted.</strong> Run commands only from a trusted,
+independently reviewed checkout. Start with I.01 for a fresh project.<br>
 <a href="{REPO}blob/{revision}/foundations/README.md">Open the lesson sources</a> &nbsp; · &nbsp;
 <a href="{REPO}commit/{revision}">Revision {revision[:7]}</a></div></article>
 {''.join(modules)}</body></html>""", checks
