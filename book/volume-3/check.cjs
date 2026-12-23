@@ -19,6 +19,7 @@ const run = (cmd,args) => cp.execFileSync(cmd,args,{encoding:"utf8"}).trim();
 const tasks = [
   function entry() {
     eq(trace(F.start,[0.5,-0.25,0,0]), [0,0,0.25,-0.125]);
+    eq(trace("(gain(4)|delay(3))",[0.5,-0.25,0,0,0]), [0,0,0,0.25,-0.125]);
     assert.notDeepEqual(trace("gain(2)",[0.5]),[0.25]);
     const html = fs.readFileSync(path.join(__dirname,"desk/index.html"),"utf8");
     for (const asset of ["model.js","analysis.js","editor.js"]) {
@@ -27,13 +28,23 @@ const tasks = [
     }
   },
   async function tuning() {
-    const e=F.model(),grant={}, send=M.control(e,grant);
+    const e=F.model(),grant={};
+    let entries=0;
+    const send=M.control({
+      commit(...args) { entries++; return e.commit(...args); }
+    },grant);
+    const state=()=>[entries,e.snapshot().revision];
     await assert.rejects(send({},'["hz",500,1]'), /denied/);
+    eq(state(),[0,1]);
     await assert.rejects(send(grant,'["hz",19,1]'), /frequency/);
+    eq(state(),[1,1]);
     await assert.rejects(send(grant,'["open",200,1]'), /invalid/);
+    eq(state(),[1,1]);
     eq(await send(grant,'["hz",500,1]'),2);
+    eq(state(),[2,2]);
     await assert.rejects(send(grant,'["level",4,1]'), /stale/);
-    eq(e.snapshot().hz,500);
+    eq(state(),[3,2]);
+    eq(e.snapshot().hz,500); eq(e.snapshot().level,2);
   },
   async function levels() {
     const e=F.model(),grant={}, send=M.control(e,grant);

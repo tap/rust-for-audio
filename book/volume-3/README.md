@@ -93,7 +93,7 @@ installed release support. See [Node](https://github.com/nodejs/node/blob/v24.22
 and [Chromium](https://chromium.googlesource.com/chromium/src/+/main/LICENSE)
 for terms and component notices. No third-party tools are bundled.
 
-## Frontend reader trial
+## Local control rehearsal
 
 Use a separate fresh snapshot with a Rust-qualified engineer new to
 web development. Keep identifying information and all completed records
@@ -104,9 +104,13 @@ Preserve each first outcome and retest after revising a failed bridge.
 | Checkpoint | Anonymous evidence to collect |
 |---|---|
 | III.01 | Launch the shell. Locate the host label, tree, probe and first impulse. Distinguish a desktop schema response from browser behavior. |
-| III.02 | Predict the rejected request and retained revision. Trace typing through serialization, authority check, local mutation and display. |
+| III.02 | Before editing, predict model entry and revision for each request. Trace typing through serialization, authority check, local mutation and display. |
 | III.03 | Change the second control independently. Explain the source level, resulting peak and difference from a scheduled ramp. |
 
 Classify each outcome as independent pass, assisted, blocked or
-incorrect. Human review is pending. The owner decides pacing after
+incorrect. Human review is pending. Only the schema check reaches
+Rust. The separate M5 host trial still requires an authorized
+frequency command, validation and rejection in the actual host,
+handling the error and changing a second control unaided. The local
+rehearsal cannot supply that evidence. The owner decides pacing after
 independent success and review. See [pedagogy](../../docs/PEDAGOGY.md).

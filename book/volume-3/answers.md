@@ -9,23 +9,35 @@ the observed output. The browser exercises are separate.
 
 Gain gives ¼, −⅛, 0 and 0. The two-frame line gives 0, 0, ¼ and
 −⅛. At length three only the first positive tag reaches the end
-during the observation. Append one zero to see the negative tag.
+during the observation. The fifth input, zero, lets the line emit
+−0.125 FS at frame 4. The full trace is `[0,0,0,0.25,-0.125]`.
 A missing outer group leaves the parser staring at the bar after
 the first complete stage. Node can run these cases without loading
-HTML, a webview or an audio driver.
+HTML, a webview or an audio driver. On desktop the three replies
+give **Desktop · matched**, **Desktop · incompatible** and
+**Desktop · denied** respectively.
 
 ## III.02 · Tuning
 
-At 375 Hz there are 128 frames per cycle. A different object has
-no grant. An unrecognized operation fails the narrow message
-shape. The 19 Hz request reaches the model and fails its range
-check. The valid 500 Hz test request advances revision one to two.
-A level request expecting one would operate on a different snapshot
-and is rejected. The successful change affects the next local render.
+| Request | Enters model | Revision after reply | Reason |
+|---|---|---|---|
+| Other caller, 500 Hz | No | 1 | Different object |
+| 19 Hz | Yes | 1 | Below the frequency limit |
+| Open | No | 1 | Unknown operation |
+| 500 Hz | Yes | 2 | Valid current request |
+| Level 4 | Yes | 2 | Still expects revision 1 |
+
+The last request targets an older snapshot, even though the newer
+change affected frequency alone. In the browser 375 Hz gives
+128 frames per cycle. Expect revisions 2, 2 and 3 after the three
+submissions. The successful changes trigger fresh local renders.
 
 ## III.03 · Levels
 
-The starting value is ¼. Each step adds 1/16. On a +½ input the
+Submitting `["level",4,1]` gives revision 2. Before submission the
+peak stays at ⅛ FS. It rises to ¼ FS on acceptance.
+
+In the ramp the starting value is ¼. Each step adds 1/16. On a +½ input the
 outputs are 5/32, 6/32, 7/32 and 8/32. Starting at index zero
 without adding one would repeat ¼ and stop at 7/16 gain. After
 two steps the current gain is ⅜. It seeds the new ramp regardless
