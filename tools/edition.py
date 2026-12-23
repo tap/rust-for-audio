@@ -1,0 +1,280 @@
+"""Assemble the four teaching volumes and answer book from one clean revision."""
+import argparse
+import csv
+import hashlib
+import html
+from pathlib import Path
+import posixpath
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+import textwrap
+import unicodedata
+from urllib.parse import urlsplit
+
+from bs4 import BeautifulSoup
+from weasyprint import HTML
+
+from reader import check, committed, plan, REPO, run, standalone
+
+VOLUMES = {
+    1: ("I", "Rust & Sound", 26, "Render a score and account for every sample."),
+    2: ("II", "Composable Audio Systems", 20, "Join stages without losing their histories."),
+    3: ("III", "Visual Audio Programming", 30, "Edit a program while keeping its structure intact."),
+    4: ("IV", "The Audio Compiler", 34, "Translate a signal path and test its execution."),
+}
+NAME = "Rust for the Audio DSP Engineer"
+OUT = Path("target/edition")
+ESC = html.escape
+
+
+def document(source):
+    converted = subprocess.check_output(
+        ["pandoc", "-f", "gfm-raw_html", "-t", "html5", "--no-highlight", "--wrap=none"],
+        input=source, text=True)
+    doc = BeautifulSoup(converted, "html.parser")
+    check(len(doc.find_all("h1")) == 1 and not doc.find("img"), "expected one text chapter")
+    for heading in doc.select("[id]"):
+        del heading["id"]  # Pandoc slugs can collide across chapters.
+    for block in doc.select("pre"):
+        check(set(block.get("class", [])).intersection({"bash", "sh", "text"}),
+              f"expected a shell or text block: {block.get_text()[:60]}")
+        if "text" not in block.get("class", []):
+            # Keep the Volume I printed pipeline on two shell-valid lines.
+            block.code.string = block.get_text().replace(' && python3 "$PACKET/', ' &&\npython3 "$PACKET/')
+            subprocess.run(["bash", "-n"], text=True, input=block.get_text(), check=True)
+    return doc
+
+
+def destination(url, path, targets, tracked, revision):
+    parts = urlsplit(url)
+    if parts.scheme == "https" and parts.hostname:
+        return url
+    check(not parts.scheme and not parts.netloc and not parts.query and
+          re.fullmatch(r"[A-Za-z0-9_./-]*", parts.path) and not parts.path.startswith("/"),
+          f"unsupported URL {url} in {path}")
+    name = posixpath.normpath(posixpath.join(posixpath.dirname(path), parts.path)) if parts.path else path
+    if name in targets and not parts.fragment:
+        return "#" + targets[name]
+    if name in tracked:
+        kind = "blob"
+    else:
+        check(any(f.startswith(name + "/") for f in tracked), f"missing {name} from {path}")
+        kind = "tree"
+    return f"{REPO}{kind}/{revision}/{name}" + ("#" + parts.fragment if parts.fragment else "")
+
+
+def excerpt(text, row):
+    start, stop = int(row["begin"]), int(row["end"])
+    lines = text.splitlines()
+    key = row["anchor"]
+    head, end = f"// ANCHOR: {key}", f"// ANCHOR_END: {key}"
+    check(lines.count(head) == lines.count(end) == 1 and
+          lines.index(head) + 1 < start <= stop <= lines.index(end), f"bad excerpt {row}")
+    return textwrap.dedent("\n".join(lines[start - 1:stop])).strip("\n")
+
+
+def cover(numbers, revision):
+    strokes = []
+    for i in range(128):
+        import math
+        t = i / 127
+        level = (0.1 + 0.9 * math.sin(math.pi*t)) * math.sin(9*math.pi*t)
+        y = 65 - 62*level
+        c = "#efbd72" if y > 65 else "#79d5c7"
+        strokes.append(f'<path d="M{i*5+2} 65 V{y:.1f}" stroke="{c}" stroke-width="3"/>')
+    menu = "".join(f'<a href="#volume{n}"><b>{VOLUMES[n][0]}</b>{ESC(VOLUMES[n][1])}</a>'
+                   for n in numbers)
+    count = sum(VOLUMES[n][2] for n in numbers)
+    return f"""<header id="start">
+    <div class="kicker">FIELD EDITION &nbsp; / &nbsp; READING DRAFT</div>
+    <div class="title">Rust for the<br>Audio DSP Engineer</div>
+    <svg viewBox="0 0 640 130" aria-hidden="true">{''.join(strokes)}</svg>
+    <nav>{menu}</nav>
+    <p>{count} lessons &nbsp; · &nbsp; <a href="#answers">Worked answers</a></p>
+    <div class="credit"><a href="{REPO}commit/{revision}">Source revision {revision[:7]}</a></div>
+    </header>"""
+
+
+class Edition:
+    def __init__(self, numbers, revision):
+        self.numbers, self.rev = numbers, revision
+        self.tracked = {line.split("\t", 1)[1] for line in run("git", "ls-tree", "-r", revision).splitlines()
+                        if line.startswith(("100644 blob ", "100755 blob "))}
+        self.targets = {}
+        self.units, self.answers = {}, {}
+        self.rows = {}
+        for n in numbers:
+            roman, title, count, _ = VOLUMES[n]
+            if n == 1:
+                names = {p.split("/")[1] for p in self.tracked
+                         if re.fullmatch(r"foundations/(?!REPLAY\.md).+\.md", p) and p.count("/") == 1}
+                groups = plan(committed("README.md", revision), names)
+                check(int(groups[-1][1]) == count, "Volume I count")
+                rows = list(csv.DictReader(committed("book/edition/excerpts.tsv", revision).splitlines(),
+                                           delimiter="\t"))
+                self.rows = {r["lesson"]: r for r in rows}
+                check(len(self.rows) == len(rows) == count - 2, "excerpt manifest")
+                self.units[n] = {f"foundations/{name}": "lI" + first for first, _, name in groups}
+                self.answers[n] = {f"foundations/answers/{name}": "aI" + first for first, _, name in groups}
+            else:
+                self.units[n] = {f"book/volume-{n}/src/{i:02}.md": f"l{roman}{i:02}"
+                                 for i in range(1, count + 1)}
+                self.answers[n] = {f"book/volume-{n}/answers.md": f"a{roman}"}
+            self.targets.update(self.units[n])
+            self.targets.update(self.answers[n])
+        self.checks = []
+
+    def read(self, path):
+        check(path in self.tracked, f"missing manuscript source {path}")
+        doc = document(committed(path, self.rev))
+        for a in doc.select("a[href]"):
+            a["href"] = destination(a["href"], path, self.targets, self.tracked, self.rev)
+        return doc
+
+    def listing(self, lesson):
+        row = self.rows[lesson]
+        path = "foundations/" + row["file"] + ".rs"
+        code = excerpt(committed(path, self.rev), row)
+        url = f'{REPO}blob/{self.rev}/{path}#L{row["begin"]}-L{row["end"]}'
+        return BeautifulSoup(
+            f'<figure><figcaption>{ESC(row["role"])} · '
+            f'<a href="{url}">{ESC(row["file"])}.rs · {row["begin"]}–{row["end"]}</a></figcaption>'
+            f'<pre><code>{ESC(code)}</code></pre></figure>', "html.parser")
+
+    def chapter(self, doc, key, label, css=""):
+        for tag in doc.select("h1,h2,h3,h4,p,pre,th,td,li,figcaption"):
+            if tag.name == "li" and tag.find(["p", "ul", "ol"]):
+                continue
+            self.checks.append((tag.name, tag.get_text()))
+        return (f'<section class="{css}" id="{key}"><div class="label">{ESC(label)}</div>'
+                f'{doc}</section>')
+
+    def volume(self, n):
+        roman, title, count, subtitle = VOLUMES[n]
+        chapters, links = [], []
+        for path, key in self.units[n].items():
+            doc = self.read(path)
+            headings = doc.select("h2" if n == 1 else "h1")
+            for heading in headings:
+                index = len(links) + 1
+                code = f"{roman}.{index:02}"
+                prefix = code + " · "
+                check(heading.get_text().startswith(prefix), f"expected {prefix} in {path}")
+                heading["id"] = f"h{roman}{index:02}"
+                if n == 1 and index > 2:
+                    # Show the relevant lines immediately before the first command.
+                    block = heading.find_next(["pre", "h2"])
+                    check(block and block.name == "pre", f"missing probe {code}")
+                    block.insert_before(self.listing(code))
+                text = ESC(heading.get_text()[len(prefix):])
+                links.append(f'<a href="#{heading["id"]}"><b>{code}</b>{text}</a>')
+            check(headings and (n == 1 or heading["id"][1:] == key[1:]), f"order {path}")
+            label = f"Volume {roman}    /    {title}"
+            chapters.append(self.chapter(doc, key, label, "unit" if n == 1 else "lesson"))
+        check(len(links) == count, f"expected {count} lessons")
+        divider = (f'<article class="directory v{n}" id="volume{n}">'
+                   f'<div class="kicker">VOLUME {roman} &nbsp; / &nbsp; {count} LESSONS</div>'
+                   f'<h1>{ESC(title)}</h1><p>{ESC(subtitle)}</p>'
+                   f'<nav>{"".join(links)}</nav><a class="back" href="#start">All volumes</a></article>')
+        return divider + "".join(chapters)
+
+    def build(self):
+        parts = [cover(self.numbers, self.rev)]
+        parts.append(self.chapter(self.read("book/edition/opening.md"), "intro", "How to read the book"))
+        for n in self.numbers:
+            if n == 2 or (n == self.numbers[0] and n > 1):
+                parts.append(self.chapter(self.read("book/edition/bridge.md"), "trace", "Between volumes"))
+            parts.append(self.volume(n))
+        if 4 in self.numbers:
+            parts.append(self.chapter(self.read("book/edition/closing.md"), "closing", "After the last lesson"))
+        menu = "".join(f'<a href="#{next(iter(self.answers[n].values()))}"><b>{VOLUMES[n][0]}</b>'
+                       f'{ESC(VOLUMES[n][1])}</a>' for n in self.numbers)
+        parts.append(f'<article id="answers" class="directory"><div class="kicker">LAB NOTES</div>'
+                     f'<h1>Worked answers</h1><p>Compare your reasoning and your edits. '
+                     f'Preserve the first prediction, even if you later changed your mind.</p>'
+                     f'<nav>{menu}</nav><a class="back" href="#start">All volumes</a></article>')
+        for n in self.numbers:
+            roman, title, count, _ = VOLUMES[n]
+            for path, key in self.answers[n].items():
+                doc = self.read(path)
+                if n != 1:
+                    ids = [h.get_text().split(" ", 1)[0] for h in doc.select("h2")]
+                    check(ids == [f"{roman}.{i:02}" for i in range(1, count+1)], f"answers {ids}")
+                parts.append(self.chapter(doc, key, f"Answers    /    {roman}", "answers"))
+        result = (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                  f'<title>{NAME}</title></head><body>{"".join(parts)}</body></html>')
+        inspect_links(result)
+        return result
+
+
+def inspect_links(markup):
+    doc = BeautifulSoup(markup, "html.parser")
+    ids = [t["id"] for t in doc.select("[id]")]
+    check(len(set(ids)) == len(ids), "duplicate ID")
+    for a in doc.select('a[href^="#"]'):
+        check(a["href"][1:] in ids, f"orphan link {a}")
+
+
+def compact(text):
+    return "".join(unicodedata.normalize("NFC", text).replace("\u00ad", "").split())
+
+
+def verify(pdf, checks, rev):
+    pages = run("pdftotext", "-raw", pdf, "-").strip().split("\f")
+    check(rev[:7] in pages[0], "cover revision")
+    lines = [line for page in pages for line in page.splitlines() if line.strip() != "•"]
+    book = compact("".join(line for line in lines if not line.startswith(("RUST FOR AUDIO", "DRAFT /"))))
+    offset = 0
+    code = iter(lines)
+    for kind, source in checks:
+        needle = compact(source)
+        pos = book.find(needle, offset)
+        check(pos >= 0, f"missing or reordered {kind} {source[:170]!r}")
+        offset = pos + len(needle)
+        if kind == "pre":
+            for line in source.splitlines():
+                if line.strip():
+                    check(any(actual.strip() == line.strip() for actual in code),
+                          f"changed code or command {line!r}")
+    return len(pages)
+
+
+def publish(numbers):
+    rev = run("git", "rev-parse", "HEAD").strip()
+    check(not run("git", "status", "--porcelain"), "use a clean checkout")
+    check(OUT.resolve() == Path.cwd() / OUT, "redirected output")
+    OUT.mkdir(parents=True, exist_ok=True)
+    stem = "Rust-for-Audio" if len(numbers) == 4 else "Volume-" + VOLUMES[numbers[0]][0]
+    paths = [OUT / (stem + ext) for ext in (".html", ".pdf", ".sha256")]
+    for path in paths:
+        path.unlink(missing_ok=True)
+    edition = Edition(numbers, rev)
+    body = edition.build()
+    style = committed("tools/edition.css", rev).replace("REVISION", rev[:7])
+    markup = standalone(body, style)
+    print(f"Rendering {stem} from {rev}", flush=True)
+    with TemporaryDirectory(dir=OUT) as work:
+        web, pdf, sums = [Path(work) / path.name for path in paths]
+        web.write_text(markup, encoding="utf-8")
+        book = HTML(string=markup).render()
+        for i, page in enumerate(book.pages, 1):
+            for box in page._page_box.descendants():
+                if hasattr(box, "text"):
+                    check(box.position_x + box.width < page.width - 35 and
+                          box.position_y + box.height < page.height - 15,
+                          f"overflow on page {i} {box.text[:60]}")
+        book.write_pdf(pdf)
+        count = verify(pdf, edition.checks, rev)
+        sums.write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
+                                for f in (web, pdf)))
+        for draft, final in zip((web, pdf, sums), paths):
+            draft.replace(final)
+    print(f"{count} pages, {len(edition.checks)} text checks. See {OUT}/{stem}.pdf")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--volume", type=int, choices=range(1, 5))
+    args = parser.parse_args()
+    publish([args.volume] if args.volume else [1, 2, 3, 4])

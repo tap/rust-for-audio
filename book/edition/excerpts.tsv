@@ -1,0 +1,25 @@
+lesson	file	anchor	begin	end	role
+I.03	sample	sample	2	6	Starter
+I.04	immutable	gain	6	16	Expected compiler error
+I.05	units	units	8	14	Starter
+I.06	semicolon	shape	2	4	Expected compiler error
+I.07	render	render	14	22	Starter
+I.08	past_end	buffer	10	22	Expected bounds panic
+I.09	moved	owner	2	12	Expected compiler error
+I.10	overlap	borrow	13	18	Expected compiler error
+I.11	planes	planes	2	13	Starter
+I.12	dangling	frame	2	5	Expected compiler error
+I.13	partial	phase	57	64	Expected compiler error
+I.14	incomplete	note	7	16	Expected compiler error
+I.15	recover	recover	5	8	Starter
+I.16	twice	envelope	2	9	Expected compiler error
+I.17	consumed	meter	38	45	Expected compiler error
+I.18	missing	stage	2	9	Expected compiler error
+I.19	unbound	runner	26	30	Expected compiler error
+I.20	mismatch	port	30	44	Expected compiler error
+I.21	length	delay	25	34	Expected compiler error
+I.22	concrete	rack	32	40	Expected compiler error
+I.23	moved_knob	shared	24	35	Expected compiler error
+I.24	library/main	scope	4	12	Starter
+I.25	library/response	response	4	14	Starter
+I.26	harbor/main	harbor	6	18	Starter
