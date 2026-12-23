@@ -117,10 +117,19 @@
     return m.channels+" ch · "+m.latency+" delay frames · "+m.words+
       " state floats · "+m.visits+" leaves";
   }
+  let ancestors = [];
+  function lineage(t, id, path = []) {
+    if (t.id === id) return path;
+    if (!t.left) return null;
+    const parents = [t.id,...path];
+    return lineage(t.left,id,parents) || lineage(t.right,id,parents);
+  }
   function update(focus=true) {
     const d = editor.snapshot();
-    const node = Fold.walk(d.tree).find(t => t.id === selected) || d.tree;
+    const nodes = new Map(Fold.walk(d.tree).map(t => [t.id,t]));
+    const node = nodes.get(selected) || nodes.get(ancestors.find(i => nodes.has(i))) || d.tree;
     selected = node.id;
+    ancestors = lineage(d.tree,selected);
     write("revision","Revision "+d.revision);
     write("summary",describePath(d.tree));
     write("chosen",node.kind+" #"+node.id);
@@ -148,6 +157,7 @@
   function change(op,value,id=selected) {
     try {
       const d = editor.commit(op,value,id);
+      if (op === "load" || op === "import") selected = d.tree.id;
       update();
       status("Accepted "+op+" · revision "+d.revision+". Show score to refresh text.");
     } catch (e) {
