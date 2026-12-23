@@ -136,7 +136,7 @@ pub fn weave(data: &[f32], out: &mut [f32]) -> bool {
 #[derive(Default)]
 pub struct DoubleRate {
     previous: f32,
-    odd_cube: f32,
+    midpoint_cube: f32,
 }
 fn cube(x: f32) -> f32 {
     x * x * x
@@ -145,9 +145,9 @@ impl Stage for DoubleRate {
     fn tick(&mut self, x: f32) -> f32 {
         let interpolated = (self.previous + x) * 0.5;
         let next = cube(interpolated);
-        let out = 0.25 * self.odd_cube + 0.5 * cube(self.previous) + 0.25 * next;
+        let out = 0.25 * self.midpoint_cube + 0.5 * cube(self.previous) + 0.25 * next;
         self.previous = x;
-        self.odd_cube = next;
+        self.midpoint_cube = next;
         out
     }
     fn reset(&mut self) {
