@@ -338,7 +338,20 @@ def verify(pdf, checks, rev):
     # Poppler can split running titles across lines after the body text.
     lines = [line for page in pages for line in page.partition("RUST FOR AUDIO")[0].splitlines()
              if line.strip() != "•"]
-    book = compact("".join(line for line in lines if not line.startswith(("RUST FOR AUDIO", "DRAFT /"))))
+    # Outside list markers can be painted last on a page, mid-paragraph
+    # in the reading order. Ignore a trailing run 1., 2., … for prose only.
+    prose = []
+    for page in pages:
+        body = page.partition("RUST FOR AUDIO")[0].splitlines()
+        start = len(body)
+        while start and re.fullmatch(r"[0-9]+\.", body[start - 1]):
+            start -= 1
+        count = len(body) - start
+        if count >= 2 and body[start:] == [f"{n}." for n in range(1, count + 1)]:
+            del body[start:]
+        prose.extend(line for line in body if line.strip() != "•" and
+                     not line.startswith("DRAFT /"))
+    book = compact("".join(prose))
     offset = 0
     code = iter(lines)
     for kind, source in checks:

@@ -44,6 +44,15 @@ class EditionTests(TestCase):
                 with self.assertRaises(ValueError):
                     verify("fixture.pdf", checks, "abcdef0")
 
+    def test_page_end_list_markers(self):
+        checks = [("p", "Compile and invoke both entries")]
+        page = "abcdef0\fCompile and invoke\n1.\n2.\nRUST FOR AUDIO\fboth entries"
+        with patch("edition.run", return_value=page), patch("edition.code_positions", return_value=[]):
+            self.assertEqual(verify("test.pdf", checks, "abcdef0"), 3)
+        for bad in (page.replace("both ", ""), page.replace("2.", "4.")):
+            with patch("edition.run", return_value=bad), self.assertRaises(ValueError):
+                verify("test.pdf", checks, "abcdef0")
+
     def test_preserve_relative_indentation(self):
         code = [("pre", "let a = 0;\n    let b = 1;")]
         rows = [("leta=0;", 70, 5), ("letb=1;", 90, 5)]
