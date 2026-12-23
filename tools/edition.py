@@ -159,8 +159,9 @@ class Edition:
             if tag.name == "li" and tag.find(["p", "ul", "ol"]):
                 continue
             self.checks.append((tag.name, tag.get_text()))
-        return (f'<section class="{css}" id="{key}"><div class="label">{ESC(label)}</div>'
-                f'{doc}</section>')
+        marker = "" if css == "lesson" else f'<div class="label">{ESC(label)}</div>'
+        return (f'<section class="{css}" id="{key}" data-unit="{ESC(label)}">'
+                f'{marker}{doc}</section>')
 
     def volume(self, n):
         roman, title, count, subtitle = VOLUMES[n]

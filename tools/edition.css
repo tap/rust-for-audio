@@ -36,10 +36,9 @@ article.directory{page:index;break-before:page}
 .directory nav a:after{content:target-counter(attr(href),page);float:right;color:#0d736a}
 .v3 nav a,.v4 nav a{font-size:9.3pt;padding:.78mm 0}
 .back{display:inline-block;margin-top:5mm}
-section{break-before:page}
+section{break-before:page;string-set:unit attr(data-unit)}
 section.lesson + section.lesson{break-before:auto}
-.label{string-set:unit content();color:#067267;font-size:8.1pt;text-transform:uppercase}
-.lesson .label{height:0;overflow:hidden;margin:0}
+.label{color:#067267;font-size:8.1pt;text-transform:uppercase}
 h1,h2,h3,h4{font-family:"DejaVu Sans",sans-serif;line-height:1.22;break-after:avoid}
 h1{font-size:20pt;letter-spacing:-.55pt;margin:3mm 0 5mm}
 h2,.lesson h1{font-size:14pt;letter-spacing:-.23pt;border-top:1pt solid #96baba;color:#913d1c;padding-top:3mm;margin:6mm 0 3mm}
