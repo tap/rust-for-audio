@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - 'foundations/**'
+      - 'book/**'
+      - 'tools/edition*'
+      - 'tools/tour.py'
       - 'README.md'
       - 'tools/reader*'
       - 'tools/requirements.txt'
@@ -22,7 +25,7 @@ jobs:
   reader:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -58,3 +61,28 @@ jobs:
           PDF_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           printf '[Download the reading draft](%s) for `%s`\n' "$PDF_URL" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the offline companion projects and compare complete renders
+        run: |
+          node --version
+          bash book/volume-2/verify.sh
+          node book/volume-3/check.cjs
+          bash book/volume-4/verify.sh
+          python3 tools/tour.py
+      - name: Render all four volumes with answers
+        run: |
+          .venv/bin/python tools/edition_tests.py
+          .venv/bin/python tools/edition.py
+          (cd target/edition && sha256sum --check Rust-for-Audio.sha256 && cp Rust-for-Audio.pdf Four-volumes.pdf)
+      - name: Attach the collected reader draft
+        id: collection
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: target/edition/Four-volumes.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link the collected PDF
+        env:
+          PDF_URL: ${{ steps.collection.outputs.artifact-url }}
+        run: |
+          printf '[All four volumes with answers](%s) for `%s`\n' "$PDF_URL" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
