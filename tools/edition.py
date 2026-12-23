@@ -264,24 +264,77 @@ def verify(pdf, checks, rev):
     return len(pages)
 
 
-def publish(numbers):
+def offline(body, revision):
+    """Link to a printed file index or escaped, selectable sources in the HTML."""
+    prefix = f"{REPO}blob/{revision}/"
+    refs = re.compile(r'href="' + re.escape(prefix) + r'([A-Za-z0-9_./-]+)(?:#([a-zA-Z0-9-]+))?"')
+    paths = sorted({name for name, _ in refs.findall(body)})
+    jump = {}
+    index = []
+    listing = []
+    for i, name in enumerate(paths, 1):
+        key = f"file{i}"
+        lines = committed(name, revision).splitlines(keepends=True)
+        jump[name, ""] = f"src{i}"
+        index.append(f'<div id="{key}"><code>{ESC(name)}</code></div>')
+        listing.append(f'<article class="source" id="src{i}"><h2>{ESC(name)}</h2>'
+                       f'<a href="#{key}">File index</a> · <a href="#start">All volumes</a><pre>')
+        for n, line in enumerate(lines, 1):
+            anchor = f"src{i}-L{n}"
+            if line.startswith("#"):
+                jump[name, line.lstrip("# ").strip().lower().replace(" ", "-")] = anchor
+            jump[name, f"L{n}"] = anchor
+            listing.append(f'<span id="{anchor}">{ESC(line)}</span>')
+        listing.append("</pre></article>")
+    body = body.replace(f'{REPO}commit/{revision}', "#files")
+    intro = ('<section id="files" class="files" data-unit="File index"><div class="label">'
+             'COMPANION PROJECTS</div><h1>File index</h1>')
+    results = []
+    for web in (True, False):
+        def replace(match):
+            name, fragment = match.groups()
+            first = (fragment or "").partition("-L")[0]
+            check((name, first) in jump, f"unknown source anchor {name}#{fragment}")
+            target = jump[name, first] if web else f"file{paths.index(name)+1}"
+            return f'href="#{target}"'
+
+        converted = refs.sub(replace, body)
+        check(revision not in converted, "unresolved revision link")
+        if web:
+            guide = "<p>Open a file below. Use Back to return to your reading position.</p>"
+            rows = "".join(f'<a href="#src{i}">{row}</a>' for i, row in enumerate(index, 1))
+        else:
+            guide = ("<p>Find each path inside the kit’s <strong>source</strong> folder. "
+                     "The HTML reader includes the text of every file listed here.</p>")
+            rows = "".join(index)
+        extra = intro + guide + rows + "</section>" + ("".join(listing) if web else "")
+        result = converted.replace("</body>", extra + "</body>")
+        inspect_links(result)
+        results.append(result)
+    return results
+
+
+def publish(numbers, portable=False):
     rev = run("git", "rev-parse", "HEAD").strip()
     check(not run("git", "status", "--porcelain"), "use a clean checkout")
     check(OUT.resolve() == Path.cwd() / OUT, "redirected output")
     OUT.mkdir(parents=True, exist_ok=True)
     stem = "Rust-for-Audio" if len(numbers) == 4 else "Volume-" + VOLUMES[numbers[0]][0]
+    if portable:
+        stem += "-offline"
     paths = [OUT / (stem + ext) for ext in (".html", ".pdf", ".sha256")]
     for path in paths:
         path.unlink(missing_ok=True)
     edition = Edition(numbers, rev)
     body = edition.build()
     style = committed("tools/edition.css", rev).replace("REVISION", rev[:7])
-    markup = standalone(body, style)
+    web_body, print_body = offline(body, rev) if portable else (body, body)
+    markup = standalone(web_body, style)
     print(f"Rendering {stem} from {rev}", flush=True)
     with TemporaryDirectory(dir=OUT) as work:
         web, pdf, sums = [Path(work) / path.name for path in paths]
         web.write_text(markup, encoding="utf-8")
-        book = HTML(string=markup).render()
+        book = HTML(string=standalone(print_body, style)).render()
         for i, page in enumerate(book.pages, 1):
             for box in page._page_box.descendants():
                 if hasattr(box, "text"):
@@ -300,5 +353,6 @@ def publish(numbers):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--volume", type=int, choices=range(1, 5))
+    parser.add_argument("--offline", action="store_true", help="embed local sources in HTML and index them in print")
     args = parser.parse_args()
-    publish([args.volume] if args.volume else [1, 2, 3, 4])
+    publish([args.volume] if args.volume else [1, 2, 3, 4], args.offline)

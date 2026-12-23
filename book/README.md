@@ -72,6 +72,11 @@ The book and its worked answers are readable offline. External links
 point to documentation or the exact source revision on GitHub. For
 a single volume append `--volume 2` to the second command, choosing
 1, 2, 3 or 4. The combined render includes the cross-volume music lab.
+For a private reading kit, run `python tools/edition.py --offline`.
+The `-offline` HTML embeds the linked files as selectable text.
+The companion PDF points to a file index for use alongside a copy of
+the source tree. External documentation still requires internet access.
+
 Keep the original [Volume I trial](../tools/READER.md) distinct from
 the collected edition with inline source excerpts and answers.
 

@@ -81,3 +81,10 @@ td code,th code{font-size:8.5pt}
  pre{white-space:pre;line-height:1.4}
  code,pre code{font-size:.92rem}
 }
+
+.files div[id]{padding:1mm 0;border-bottom:.45pt solid #c5d4d3;break-inside:avoid}
+.files div[id] code{font-size:9.2pt}
+.source h2{overflow-wrap:anywhere}
+.source pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+.source span{scroll-margin-top:5rem}
+.source span:target,.files div:target{background:#ffdf97}
