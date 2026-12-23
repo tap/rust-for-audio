@@ -2,7 +2,7 @@
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from edition import Edition, destination, document, excerpt, inspect_links, run, verify
+from edition import Edition, destination, document, excerpt, inspect_links, offline, run, verify, REPO
 
 
 class EditionTests(TestCase):
@@ -45,6 +45,20 @@ class EditionTests(TestCase):
     def test_listing_class(self):
         with self.assertRaises(ValueError):
             document("# Chapter\n\n~~~rust\nfn main() {}\n~~~")
+
+    def test_embedded_source(self):
+        body = (f'<body id="start"><a href="{REPO}blob/rev/file.md#L2-L3">code</a>'
+                f'<a href="{REPO}blob/rev/file.md#hello-world">heading</a></body>')
+        with patch("edition.committed", return_value="# Hello world\n<script>\nend\n"):
+            web, paper = offline(body, "rev")
+            self.assertIn('href="#src1-L2"', web)
+            self.assertIn('href="#src1-L1"', web)
+            self.assertIn('&lt;script&gt;', web)
+            self.assertNotIn('<script>', web)
+            self.assertIn('href="#file1"', paper)
+            self.assertNotIn('&lt;script&gt;', paper)
+            with self.assertRaises(ValueError):
+                offline(body.replace("L2-L3", "L4-L5"), "rev")
 
     def test_coverage(self):
         edition = Edition([1, 2, 3, 4], run("git", "rev-parse", "HEAD").strip())

@@ -66,7 +66,7 @@ td code,th code{font-size:8.5pt}
 @media print{figure.long pre code{font-size:7.55pt}}
 @media screen{
  body{max-width:46rem;margin:auto;padding:0 5% 5rem;font-size:1.08rem;line-height:1.62;overflow-wrap:anywhere}
- header{height:auto;margin:0 -6%;padding:clamp(1.5rem,5vw,4rem)}
+ header{height:auto;margin:0 -5.55%;padding:clamp(1.5rem,5vw,4rem)}
  header .title{font-size:clamp(1.9rem,6vw,3.6rem);margin:2rem 0}
  header svg{margin:1em 0}
  .directory nav a,header nav a{font-size:1rem;padding:.55rem 0;display:flex}

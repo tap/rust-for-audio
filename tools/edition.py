@@ -286,7 +286,8 @@ def offline(body, revision):
             jump[name, f"L{n}"] = anchor
             listing.append(f'<span id="{anchor}">{ESC(line)}</span>')
         listing.append("</pre></article>")
-    body = body.replace(f'{REPO}commit/{revision}', "#files")
+    body = body.replace(f'{REPO}commit/{revision}', "#files").replace(
+        f"Source revision {revision[:7]}</a>", f"File index · {revision[:7]}</a>")
     intro = ('<section id="files" class="files" data-unit="File index"><div class="label">'
              'COMPANION PROJECTS</div><h1>File index</h1>')
     results = []
