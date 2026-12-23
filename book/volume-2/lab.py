@@ -58,11 +58,16 @@ def boundary_controls(directory, library, opt):
 
 
 def mismatch(directory, library, case, code, line, column, old, new):
+    for opt in ([], ["-O"]):
+        diagnostic(directory, library, case, code, line, column, old, new, opt)
+
+
+def diagnostic(directory, library, case, code, line, column, old, new, opt):
     file = directory / (case + ".rs")
     text = Path("checks", file.name).read_text()
     require(text.count(old) == 1, "expected one repair")
     file.write_text(text)
-    cmd = [*RUST, "--extern", library, "--error-format=json", "--emit=metadata",
+    cmd = [*RUST, *opt, "--extern", library, "--error-format=json", "--emit=metadata",
            "--out-dir", directory, file]
     output = run(*cmd, expect=1)
     errors = [json.loads(row) for row in output.splitlines()]
@@ -75,7 +80,7 @@ def mismatch(directory, library, case, code, line, column, old, new):
                 for error in errors) == 1, output)
     file.write_text(text.replace(old, new))
     run(*cmd)
-    print(case, code, line, column, "and repair confirmed")
+    print(case, code, line, column, "and repair confirmed", *opt)
 
 
 def assembly(directory):
@@ -172,7 +177,7 @@ def main(directory):
     os.environ["CARGO_TARGET_DIR"] = str(target)
     library = f"relay={target}/debug/librelay.rlib"
     require("host: x86_64-unknown-linux-gnu" in run("rustc","+1.88.0","-vV"),"use x86-64 Linux GNU")
-    if all_labs or len(args)==2 or number in ("07","09"):
+    if all_labs or len(args)==2 or number in ("07","08","09"):
         cargo("build", "--lib")
     if len(args)==2:
         require(number in REPAIRS, "no editable task for that lesson")
@@ -208,8 +213,14 @@ def main(directory):
         print(report.strip())
     if all_labs or number=="07":
         mismatch(directory, library,"ports","E0271",4,34,"&mut Duplicate, 0.5","&mut relay::Left, 0.5")
+    if all_labs or number=="08":
+        mismatch(directory, library, "workspace", "E0277", 9, 25,
+                 "work.render(stage,", "work.render(&mut gain,")
     if all_labs or number=="09":
-        mismatch(directory, library,"foreign","E0277",5,20,"Guard<'static>","f32")
+        mismatch(directory, library, "foreign", "E0277", 5, 20,
+                 "Guard<'static>", "std::cell::Cell<u32>")
+        mismatch(directory, library, "sharing", "E0277", 4, 20,
+                 "std::cell::Cell<u32>", "u32")
     if all_labs or number=="12":
         assembly(directory)
     if all_labs or number=="13":

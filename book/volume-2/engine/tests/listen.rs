@@ -129,7 +129,7 @@ fn lab06_foldback() {
     assert_eq!(impulse.map(|x| probe.tick(x)), expected);
     assert_eq!(impulse.map(|x| probe.tick(-x)), expected.map(|y| -y));
 
-
+    // Start the periodic measurement with fresh state.
     let x: [f32; 80] = std::array::from_fn(|n| {
         (0.5 * (std::f64::consts::TAU * 3.0 * n as f64 / 16.0).sin()) as f32
     });

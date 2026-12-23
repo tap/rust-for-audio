@@ -7,6 +7,11 @@ shape seems plausible.
 
 ## II.01 · A fresh ring
 
+Both calls to `process` compile. The `Gain` specialization can call
+its implementation directly. The `dyn Stage` specialization uses
+the trait object's method table. Restoring the implicit `Sized`
+bound excludes only the latter because it applies to the referent.
+
 The reset discards +½. Two zeros then return two zeros. Without reset,
 the second zero retrieves the impulse. A gain has no previous sample
 to discard, so resetting it leaves its multiplier intact.
@@ -91,6 +96,11 @@ and duplicating it replaces any distinct right value.
 
 ## II.08 · Scratch and history
 
+The fixture accepts `process` but rejects the `stage` argument to
+`render` with E0277. The earlier reborrow ends at the first call.
+Supplying `&mut gain` to the second lets the compiler infer the sized
+type `Gain` and still use the same object.
+
 The failed 17-frame request produces no slice. The next successful
 call starts [½, −¼, 0]. If the failed request had already fed zeros
 through the line, it would have displaced both tags. On the tested
@@ -106,6 +116,9 @@ If it started from a fresh line with just −¼, the caller would get
 0 and −¼. The guard in the failure fixture borrows a `Cell`. Sharing
 that counter between threads is forbidden, so transferring this guard
 fails with E0277. Longer lifetime cannot supply synchronization.
+An owned `Cell<u32>` is `Send` and fails the separate `Sync` check.
+A plain `u32` satisfies both, so using it alone as a transfer control
+would miss a mistaken sharing bound.
 
 ## II.10 · Events with the same timestamp
 
