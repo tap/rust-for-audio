@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fold · Signal editor</title>
+<link rel="stylesheet" href="style.css">
+<script src="model.js" defer></script>
+<script src="analysis.js" defer></script>
+<script src="editor.js" defer></script>
+</head>
+<body>
+<header><div class="brand">
+<svg viewBox="0 0 52 36" width="52" height="36" aria-hidden="true">
+<path d="M2 28 L13 8 L24 28 M13 28 L24 8 L35 28 M24 28 L35 8 L46 28" stroke="currentColor" stroke-width="3" fill="none"/>
+</svg>Fold <small>Signal editor</small></div>
+<div class="flags"><span id="host">Checking host</span> · 48 kHz · Offline</div>
+</header>
+<main>
+<div class="row title">
+<div><div class="eyebrow">Rust &amp; Sound &nbsp; / &nbsp; III</div><h1>Signal path</h1></div>
+<div class="row"><span id="revision"></span><button id="undo">Undo</button><button id="redo">Redo</button></div>
+</div>
+<div class="status" role="status" id="status">Select a stage to inspect its ports and signal.</div>
+<div class="grid">
+<section>
+<h2>Composition</h2>
+<div class="row small"><span id="summary"></span><button id="demo">Stereo example</button></div>
+<nav aria-label="Stage tree" id="tree"></nav>
+<p class="hint">Work from top to bottom. Drag siblings to exchange them, or select the parent and choose Swap.</p>
+<div class="row">
+<label>Append<select id="palette"></select></label><button id="append">Connect</button>
+<button id="pair">Pair a copy</button><button id="swap">Swap</button>
+</div>
+<hr>
+<h2 id="chosen">Inspector</h2>
+<div id="details"></div>
+<div id="field" class="row">
+<label><span id="units"></span><input type="number" id="value"></label>
+<button class="primary" id="apply">Apply</button>
+<button id="cancel">Cancel</button>
+</div>
+</section>
+<section class="meters">
+<div class="row"><h2>Probe</h2><label>Port<select id="port"><option>Out</option><option>In</option></select></label></div>
+<p id="binding" class="small"></p>
+<figure><figcaption>Signal · ±0.5 FS <span>0 – 10.67 ms</span></figcaption>
+<canvas id="scope" width="960" height="210" role="img" aria-label="Waveform" aria-describedby="waveStats"></canvas>
+<p id="waveStats"></p></figure>
+<figure><figcaption>Spectrum · −90 to 0 dBFS <span>0 – 24 kHz</span></figcaption>
+<canvas id="fft" width="960" height="168" role="img" aria-label="Spectrum" aria-describedby="fftStats"></canvas>
+<p id="fftStats"></p></figure>
+<figure><figcaption>Impulse · ±0.5 FS <span>Frames 0 – 127</span></figcaption>
+<canvas id="impulse" width="960" height="110" role="img" aria-label="Impulse" aria-describedby="response"></canvas>
+<p id="response"></p></figure>
+</section>
+</div>
+<section class="bar">
+<div><h2>Excitation</h2><span class="small">One second · 16-bit PCM</span></div>
+<div class="row">
+<label>Frequency · Hz<input type="number" id="hz" min="20" max="8000"></label>
+<button id="tune">Tune</button>
+<label>Level · eighths<input type="number" id="level" min="0" max="4"></label>
+<button id="mix">Set level</button>
+<button class="primary" id="bounce">Save WAV</button>
+</div>
+</section>
+<section class="code">
+<label for="text">Score or session</label>
+<textarea rows="2" id="text" spellcheck="false"></textarea>
+<div class="row"><button id="show">Show score</button><button id="import">Import score</button>
+<button id="save">Show session</button><button id="load">Load session</button>
+<button id="rust">Save Rust</button><button id="native">Check C++ export</button></div>
+<p class="hint">Show replaces the text above. A successful import or load starts a new history. Save the current text separately first.</p>
+</section>
+</main>
+</body></html>
