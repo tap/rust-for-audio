@@ -108,8 +108,14 @@ def verify_inventory(rows, inventory, data):
         row = rows[lesson]
         check((row["file"], row["anchor"], row["role"]) ==
               (spec["path"], spec["anchor"], spec["class"]), f"listing identity {lesson}")
-        check(data.get(spec["fixture"], "").count(spec["check"]) == 1,
-              f"missing or ambiguous test for {lesson}")
+        fixture = data.get(spec["fixture"], "")
+        marker = spec["check"]
+        check(fixture.count(marker) == 1, f"missing or ambiguous test for {lesson}")
+        if spec["fixture"].endswith(".rs"):
+            # The pinned Rust fixtures use unconditional, parameterless tests.
+            check(f"\n#[test]\n{marker}() {{" in fixture and
+                  not re.search(r"#\s*\[\s*(?:ignore|cfg|cfg_attr)\b", fixture),
+                  f"disabled or changed Rust test for {lesson}")
         text = data[row["file"]]
         digest = hashlib.sha256(excerpt(text, row).encode()).hexdigest()
         check(digest == spec["sha256"], f"wrong excerpt for {lesson}")

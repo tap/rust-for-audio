@@ -70,6 +70,12 @@ class EditionTests(TestCase):
         for bad in (dict(e.rows["III.03"], begin="8", end="17"), e.rows["III.04"]):
             with self.assertRaisesRegex(ValueError, "III.03"):
                 verify_inventory({**e.rows, "III.03": bad}, e.inventory, e.data)
+        path = e.inventory["IV.15"]["fixture"]
+        for attribute in ("#[ignore]", "#[cfg(any())]"):
+            edited = e.data[path].replace("#[test]\nfn iv_15_block", attribute +
+                                          "\n#[test]\nfn iv_15_block")
+            with self.assertRaisesRegex(ValueError, "Rust test"):
+                verify_inventory(e.rows, e.inventory, {**e.data, path: edited})
         del e.data[e.inventory["IV.15"]["fixture"]]
         with self.assertRaisesRegex(ValueError, "test for"):
             verify_inventory(e.rows, e.inventory, e.data)
@@ -109,7 +115,7 @@ class EditionTests(TestCase):
                (("I", 26), ("II", 20), ("III", 30), ("IV", 34)) for num in range(1, count + 1)]
         import re
         curriculum = run("git", "show", "HEAD:docs/CURRICULUM.md")
-        self.assertEqual(re.findall(r"^\| ([IV]+\.\d\d) \|", curriculum, re.M)[:110], ids)
+        self.assertEqual(re.findall(r"^\| ([IV]+\.\d\d) \|", curriculum, re.M), ids)
 
 
 if __name__ == "__main__":
