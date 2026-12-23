@@ -62,6 +62,11 @@ check while destroying the left tags. Starting one slot too late leaves
 
 ## II.06 · Compare two ratios
 
+The two nonzero midpoints are +¼. Cubing and weighting each by ¼
+gives 1/256. The center output combines both terms with ½ × (½)³,
+so the trace is [1, 18, 1, 0]/256 FS. Reset restores the same trace
+even after −¼. Negating the impulse reverses all three nonzero signs.
+
 The direct peaks in FS are 0.03125 folded and 0.09375 wanted. For
 the two-rate path the measured peaks round to 0.0138728 and 0.0692791.
 The folded component drops from one third to about one fifth of
