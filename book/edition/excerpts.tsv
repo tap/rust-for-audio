@@ -39,7 +39,7 @@ III.03	book/volume-3/desk/analysis.js	display	52	55	Linear ramp
 III.04	book/volume-3/desk/analysis.js	display	8	17	Column extrema
 III.09	book/volume-3/desk/model.js	grammar	6	12	Registry
 III.17	book/volume-3/desk/model.js	grammar	59	63	Print the tree
-III.18	book/volume-3/desk/model.js	runner	206	213	Delay closure
+III.18	book/volume-3/desk/model.js	runner	209	216	Delay closure
 IV.04	book/volume-4/lab/src/language.rs	tree	5	15	Recursive types
 IV.06	book/volume-4/lab/src/language.rs	check	122	131	Constraint check
 IV.07	book/volume-4/lab/src/machine.rs	lower	31	41	Operation storage
