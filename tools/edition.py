@@ -3,6 +3,9 @@ import argparse
 import csv
 import hashlib
 import html
+import io
+import math
+import tarfile
 from pathlib import Path
 import posixpath
 import re
@@ -67,17 +70,17 @@ def destination(url, path, targets, tracked, revision):
 def excerpt(text, row):
     start, stop = int(row["begin"]), int(row["end"])
     lines = text.splitlines()
+    anchors = [line.strip() for line in lines]
     key = row["anchor"]
     head, end = f"// ANCHOR: {key}", f"// ANCHOR_END: {key}"
-    check(lines.count(head) == lines.count(end) == 1 and
-          lines.index(head) + 1 < start <= stop <= lines.index(end), f"bad excerpt {row}")
+    check(anchors.count(head) == anchors.count(end) == 1 and
+          anchors.index(head) + 1 < start <= stop <= anchors.index(end), f"bad excerpt {row}")
     return textwrap.dedent("\n".join(lines[start - 1:stop])).strip("\n")
 
 
 def cover(numbers, revision):
     strokes = []
     for i in range(128):
-        import math
         t = i / 127
         level = (0.1 + 0.9 * math.sin(math.pi*t)) * math.sin(9*math.pi*t)
         y = 65 - 62*level
@@ -87,7 +90,7 @@ def cover(numbers, revision):
                    for n in numbers)
     count = sum(VOLUMES[n][2] for n in numbers)
     return f"""<header id="start">
-    <div class="kicker">FIELD EDITION &nbsp; / &nbsp; READING DRAFT</div>
+    <div class="kicker">{("FOUR VOLUMES" if len(numbers) == 4 else "VOLUME " + VOLUMES[numbers[0]][0])} &nbsp; / &nbsp; READING DRAFT</div>
     <div class="title">Rust for the<br>Audio DSP Engineer</div>
     <svg viewBox="0 0 640 130" aria-hidden="true">{''.join(strokes)}</svg>
     <nav>{menu}</nav>
@@ -103,18 +106,25 @@ class Edition:
                         if line.startswith(("100644 blob ", "100755 blob "))}
         self.targets = {}
         self.units, self.answers = {}, {}
-        self.rows = {}
+        # Batch the small manuscript and lab blobs. Ignore directory and
+        # symlink entries, and never unpack an archive over the checkout.
+        archive = subprocess.check_output(["git", "archive", "--format=tar", revision,
+                                           "book", "foundations", "README.md"])
+        with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+            self.data = {f.name: files.extractfile(f).read().decode("utf-8") for f in files
+                         if f.isfile() and f.name.endswith((".md", ".tsv", ".rs", ".js"))}
+        rows = list(csv.DictReader(self.data["book/edition/excerpts.tsv"].splitlines(), delimiter="\t"))
+        self.rows = {r["lesson"]: r for r in rows}
+        check(len(self.rows) == len(rows), "duplicate excerpt")
+        self.used = set()
         for n in numbers:
             roman, title, count, _ = VOLUMES[n]
             if n == 1:
                 names = {p.split("/")[1] for p in self.tracked
                          if re.fullmatch(r"foundations/(?!REPLAY\.md).+\.md", p) and p.count("/") == 1}
-                groups = plan(committed("README.md", revision), names)
+                groups = plan(self.data["README.md"], names)
                 check(int(groups[-1][1]) == count, "Volume I count")
-                rows = list(csv.DictReader(committed("book/edition/excerpts.tsv", revision).splitlines(),
-                                           delimiter="\t"))
-                self.rows = {r["lesson"]: r for r in rows}
-                check(len(self.rows) == len(rows) == count - 2, "excerpt manifest")
+                check(all(f"I.{i:02}" in self.rows for i in range(3, 27)), "excerpt manifest")
                 self.units[n] = {f"foundations/{name}": "lI" + first for first, _, name in groups}
                 self.answers[n] = {f"foundations/answers/{name}": "aI" + first for first, _, name in groups}
             else:
@@ -127,19 +137,21 @@ class Edition:
 
     def read(self, path):
         check(path in self.tracked, f"missing manuscript source {path}")
-        doc = document(committed(path, self.rev))
+        doc = document(self.data[path])
         for a in doc.select("a[href]"):
             a["href"] = destination(a["href"], path, self.targets, self.tracked, self.rev)
         return doc
 
     def listing(self, lesson):
         row = self.rows[lesson]
-        path = "foundations/" + row["file"] + ".rs"
-        code = excerpt(committed(path, self.rev), row)
+        path = row["file"]
+        self.used.add(lesson)
+        code = excerpt(self.data[path], row)
+        css = "long" if max(map(len, code.splitlines())) > 82 else "short"
         url = f'{REPO}blob/{self.rev}/{path}#L{row["begin"]}-L{row["end"]}'
         return BeautifulSoup(
-            f'<figure><figcaption>{ESC(row["role"])} · '
-            f'<a href="{url}">{ESC(row["file"])}.rs · {row["begin"]}–{row["end"]}</a></figcaption>'
+            f'<figure class="{css}"><figcaption>{ESC(row["role"])} · '
+            f'<a href="{url}">{ESC(Path(path).name)} · {row["begin"]}–{row["end"]}</a></figcaption>'
             f'<pre><code>{ESC(code)}</code></pre></figure>', "html.parser")
 
     def chapter(self, doc, key, label, css=""):
@@ -167,6 +179,10 @@ class Edition:
                     block = heading.find_next(["pre", "h2"])
                     check(block and block.name == "pre", f"missing probe {code}")
                     block.insert_before(self.listing(code))
+                elif n > 1 and code in self.rows:
+                    first = heading.find_next("p")
+                    check(first, f"empty chapter {code}")
+                    first.insert_after(self.listing(code))
                 text = ESC(heading.get_text()[len(prefix):])
                 links.append(f'<a href="#{heading["id"]}"><b>{code}</b>{text}</a>')
             check(headings and (n == 1 or heading["id"][1:] == key[1:]), f"order {path}")
@@ -186,6 +202,11 @@ class Edition:
             if n == 2 or (n == self.numbers[0] and n > 1):
                 parts.append(self.chapter(self.read("book/edition/bridge.md"), "trace", "Between volumes"))
             parts.append(self.volume(n))
+        expected = {key for key in self.rows if key.split(".")[0] in
+                    {VOLUMES[n][0] for n in self.numbers}}
+        check(expected == self.used, "unused excerpt")
+        if len(self.numbers) == 4:
+            parts.append(self.chapter(self.read("book/edition/tour.md"), "tour", "The full render"))
         if 4 in self.numbers:
             parts.append(self.chapter(self.read("book/edition/closing.md"), "closing", "After the last lesson"))
         menu = "".join(f'<a href="#{next(iter(self.answers[n].values()))}"><b>{VOLUMES[n][0]}</b>'

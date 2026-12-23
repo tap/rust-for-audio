@@ -64,6 +64,7 @@ tr{break-inside:avoid}
 th,td{border-bottom:.5pt solid #bfd0cc;padding:1.6mm 2mm;vertical-align:top;text-align:left;overflow-wrap:anywhere}
 th{background:#ecf4f3}
 td code,th code{font-size:8.5pt}
+@media print{figure.long pre code{font-size:7.55pt}}
 @media screen{
  body{max-width:46rem;margin:auto;padding:0 5% 5rem;font-size:1.08rem;line-height:1.62;overflow-wrap:anywhere}
  header{height:auto;margin:0 -6%;padding:clamp(1.5rem,5vw,4rem)}
