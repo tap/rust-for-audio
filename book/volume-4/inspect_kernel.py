@@ -20,8 +20,10 @@ def check(ir, asm):
     require("fmul <4 x float>" in block and "fmul float" in block, "lanes")
     require(re.search(r"^_ZN5fixed7witness[^\n]*:\n[^:]*mulss[^:]*addss", asm, re.M),
             "scalar sequence")
-    require(re.search(r"^_ZN5fixed5block.*?\n\.Lfunc_end", asm, re.M | re.S)
-            and "mulps" in asm, "packed multiply")
+    body = re.search(r"^_ZN5fixed5block\w+:\n(.*?)^\.Lfunc_end", asm, re.M | re.S)
+    require(body is not None, "block symbol")
+    for instruction in ("mulps", "mulss"):
+        require(re.search(rf"^\s*{instruction}\s", body.group(1), re.M), instruction)
 
 
 with TemporaryDirectory() as target:
@@ -44,4 +46,14 @@ with TemporaryDirectory() as target:
         require(str(error) == "operations", "wrong rejection")
     else:
         raise ValueError("missed changed flags")
+    for instruction in ("mulps", "mulss"):
+        left, block = asm.split("\n_ZN5fixed5block", 1)
+        changed = left + "\n_ZN5fixed5block" + block.replace(instruction, "addps")
+        changed += f"\nunrelated:\n {instruction} %xmm1, %xmm2\n"
+        try:
+            check(ir, changed)
+        except ValueError as error:
+            require(str(error) == instruction, "wrong rejection")
+        else:
+            raise ValueError(f"misattributed {instruction}")
 # ANCHOR_END: inspection
