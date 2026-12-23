@@ -148,6 +148,36 @@ const tasks = [
     const d=doc("delay(1)"), a=F.plan(d.tree),b=F.plan(d.tree);
     eq(a.tick([0.5]),[0]); eq(b.tick([0]),[0]); eq(a.tick([0]),[0.5]);
     eq(a.tick([1.01]),[0]); eq(a.tick([0]),[0]); eq(a.replacements(),1);
+    const g=doc("gain(4)").tree, log=[];
+    const probe={id:g.id,port:"Out",push:x=>log.push(x)};
+    const gains=[F.plan(g,probe),F.plan(g)];
+    g.value=-4;
+    eq(F.plan(g).tick([0.5]),[-0.25]);
+    for(const p of gains) eq(p.tick([0.5]),[0.25]);
+    g.value=20;
+    assert.throws(()=>F.plan(g),/Gain/);
+    g.id=99;
+    for(const p of gains) eq(p.tick([0.5]),[0.25]);
+    probe.id=99; probe.port="In";
+    eq(gains[0].tick([0.5]),[0.25]);
+    eq(log,[0.25,0.25,0.25]);
+
+    const pole=doc("pole(2)").tree, poles=[F.plan(pole),F.plan(pole)];
+    for(const p of poles) eq(p.tick([0.5]),[0.125]);
+    pole.value=8;
+    for(const p of poles) eq(p.tick([0]),[0.09375]);
+    pole.value=Infinity;
+    for(const p of poles) eq(p.tick([0]),[0.0703125]);
+
+    const stereo=F.plan(doc("parallel<delay(1),delay(1)>").tree);
+    eq(stereo.tick([0.25,0.5]),[0,0]);
+    Reflect.set(stereo.meta,"channels",1);
+    assert.throws(()=>stereo.tick([0]),/incomplete/);
+    eq(stereo.tick([0,0]),[0.25,0.5]);
+    eq(stereo.replacements(),0);
+    Reflect.set(a.meta,"channels",0);
+    assert.throws(()=>a.tick([]),/incomplete/);
+
     for(let q=-8;q<=8;q++) for(let n=1;n<=8;n++) {
       const x=Array.from({length:16},(_,i)=>(i-8)/16);
       const y=trace("(gain("+q+")|delay("+n+"))",x);

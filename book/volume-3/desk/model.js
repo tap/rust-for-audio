@@ -194,7 +194,9 @@ const Fold = (() => {
   // ANCHOR: runner
   const f = Math.fround;
   function plan(tree, probe = null) {
-    const meta = describe(tree);
+    const root = structuredClone(tree);
+    const meta = Object.freeze(describe(root));
+    const tap = probe && {id:probe.id, port:probe.port, push:probe.push.bind(probe)};
     function prepare(t) {
       let run;
       if (t.left) {
@@ -217,21 +219,22 @@ const Fold = (() => {
       }
       return x => {
         const y = run(x);
-        if (probe && t.id === probe.id) probe.push((probe.port === "In" ? x : y)[0]);
+        if (tap && t.id === tap.id) tap.push((tap.port === "In" ? x : y)[0]);
         return y;
       };
     }
-    const process = prepare(tree);
+    const process = prepare(root);
     let replaced = 0;
     function tick(frame) {
       check(frame.length === meta.channels, "incomplete frame");
-      const input = Array.from(frame, x => {
+      const input = Array.from({length:meta.channels}, (_,i) => {
+        const x = frame[i];
         if (!Number.isFinite(x) || Math.abs(x) > 1) { replaced++; return 0; }
         return f(x);
       });
       return process(input);
     }
-    return {meta, tick, replacements:() => replaced};
+    return Object.freeze({meta, tick, replacements:() => replaced});
   }
   function render(data, frames, mode, probe) {
     integer(frames, 1, 48000, "frame count");

@@ -161,6 +161,11 @@ each gain and delay, the sample at i is zero during startup,
 then input at i minus the delay times Q/8. Seventeen gains
 times eight delays give 136 combinations.
 
+Only the fresh plan made at −4 eighths inverts the tag. The old
+probe still reports +¼ at Out. Each original pole emits ⅛ and
+then multiplies that history by ¾ for each zero input. The short
+frame fails before either line advances, preserving +¼ and +½.
+
 ## III.19 · History
 
 Revisions 1, 2, 3 and 4 correspond to original, edit, undo
