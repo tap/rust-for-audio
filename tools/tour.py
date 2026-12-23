@@ -18,9 +18,10 @@ TRACE = [0, 0, 0.25, -0.125]
 FRAMES = 950400
 
 
-def run(*args, cwd=ROOT, data=b"", fail=False):
+def run(*args, cwd=ROOT, data=b"", expect=0, reason=None):
     p = subprocess.run(args, cwd=cwd, input=data, capture_output=True, timeout=150)
-    if (p.returncode == 0) == fail:
+    if p.returncode != expect or (reason is not None and
+                                  (p.stdout or p.stderr != (reason + "\n").encode())):
         raise RuntimeError(f"unexpected status {p.returncode} for {args}\n{p.stderr.decode()}")
     return p.stdout
 
@@ -71,9 +72,16 @@ def exercise(directory, expression):
     require(all(json.loads(data) == TRACE for data in outputs), "unexpected four-frame result")
     print("II, III and IV agree on", TRACE, flush=True)
     # A misspelled stage must never produce usable PCM.
-    for bad in ("gain(04)", "gain(-0)", "delay(0)", "gain(9)", "gain(4)|delay(2)"):
-        for command in ([*editor, bad], cargo(compiler, bad)):
-            require(not run(*command, fail=True), "output from rejected score")
+    invalid = [
+        ("gain(04)", "invalid integer at offset 5", "byte 6: )"),
+        ("gain(-0)", "invalid integer at offset 5", "byte 6: negative zero"),
+        ("delay(0)", "delay requires an integer from 1 to 8", "byte 0: parameter range"),
+        ("gain(9)", "gain requires an integer from -8 to 8", "byte 0: parameter range"),
+        ("gain(4)|delay(2)", "trailing input at offset 7", "byte 7: trailing input"),
+    ]
+    for bad, js_reason, rust_reason in invalid:
+        run(*editor, bad, expect=1, reason=js_reason)
+        run(*cargo(compiler, bad), expect=2, reason=rust_reason)
     take = LAB / "tour/Cargo.toml"
     for cmd in ([*editor, expression], cargo(compiler, expression)):
         run(*cmd)
