@@ -293,17 +293,31 @@ const tasks = [
     assert.throws(()=>F.read("gain(2);system()"));
   },
   function generated() {
-    assert.throws(()=>F.exportRust(doc("parallel<gain(1),gain(2)>")));
+    assert.throws(()=>F.exportRust(doc("parallel<gain(1),gain(2)>")),/mono/);
+    const delays="(delay(1)|delay(2))";
+    assert.throws(()=>F.exportRust({tree:F.read(delays)}),/ID/);
+    for(const id of [undefined,0,1.5,"3",1000000,2]) {
+      const d=doc(delays);
+      d.tree.right.id=id;
+      assert.throws(()=>F.exportRust(d),/ID/);
+    }
+    const stage=F.exportRust(doc(delays));
+    assert.ok(stage.includes("s2: [f32; 1]") && stage.includes("s3: [f32; 2]"));
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),"fold-"));
     try {
-      const text="((gain(-4)|delay(2))|pole(4))";
       const src=path.join(dir,"main.rs"),exe=path.join(dir,"tick");
-      fs.writeFileSync(src,F.exportRust(doc(text))+"\n"+fs.readFileSync(path.join(__dirname,"witness.rs")));
-      for (const opt of [[],["-O"]]) {
-        run("rustc",["+1.88.0","--edition=2024","-Dwarnings",...opt,src,"-o",exe]);
-        eq(run(exe,[]),"0 0 -0.125 0");
+      const witness=fs.readFileSync(path.join(__dirname,"witness.rs"),"utf8");
+      for(const [text,expected] of [
+        ["((gain(-4)|delay(2))|pole(4))",[0,0,-0.125,0]],
+        [delays,[0,0,0,0.5]]
+      ]) {
+        fs.writeFileSync(src,F.exportRust(doc(text))+"\n"+witness);
+        for (const opt of [[],["-O"]]) {
+          run("rustc",["+1.88.0","--edition=2024","-Dwarnings",...opt,src,"-o",exe]);
+          eq(run(exe,[]),expected.join(" "));
+        }
+        eq(trace(text,[0.5,-0.25,0,0]),expected);
       }
-      eq(trace(text,[0.5,-0.25,0,0]),[0,0,-0.125,0]);
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
   },
   function bounce() {

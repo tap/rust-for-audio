@@ -254,7 +254,10 @@ expose these offsets.
 The first two frames give zero. The delayed −¼ produces a
 pole output of −⅛. Next the delayed +⅛ cancels that history,
 leaving zero. Rust export checks the channel contract before
-creating any source. An optimization preserving these four
+creating any source. The second fixture assigns ID 1 to the group,
+then fields `s2` and `s3` to its delays. The +½ tag appears at
+frame three. A duplicate ID would give two fields the same Rust
+name. The exporter refuses this case. An optimization preserving these four
 numbers must also preserve continuation, including the correct
 pending values of every stateful stage.
 

@@ -47,7 +47,7 @@ Reload for a fresh initial session. Importing grouped text or loading
 a session clears history. Save copies of your score and session outside
 the project before replacing them. Raw command-line text and pasted
 data are untrusted. Never compile imported programs. Only the fixed
-III.28 fixture is compiled by the tests.
+III.28 fixtures are compiled by the tests.
 
 ## Source map
 

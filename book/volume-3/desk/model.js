@@ -272,12 +272,19 @@ const Fold = (() => {
 
   // ANCHOR: exporters
   function exportRust(data) {
-    check(describe(data.tree).channels === 1, "Rust export requires mono");
+    const root = structuredClone(data.tree);
+    const nodes = walk(root);
+    const ids = nodes.map(n => integer(n.id, 1, limit, "ID"));
+    check(new Set(ids).size === nodes.length, "duplicate ID");
+    check(describe(root).channels === 1, "Rust export requires mono");
     const fields = [], init = [], steps = [];
-    for (const node of walk(data.tree)) {
+    for (const node of nodes) {
       const {kind, value, id} = node;
       const name = "s" + id;
-      if (kind === "chain") continue;
+      if (node.left) {
+        check(kind === "chain", "unknown group");
+        continue;
+      }
       if (kind === "gain") steps.push("x *= " + value + ".0_f32 / 8.0;");
       else if (kind === "delay") {
         fields.push(name + ": [f32; " + value + "]");
