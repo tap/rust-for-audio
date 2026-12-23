@@ -47,7 +47,17 @@ const path = require("node:path");
     assert.match(await text("status"),/frequency/);
     await page.fill("#hz","375"); await click("tune");
     assert.match(await text("fftStats"),/375.00 Hz/);
-    await click("demo"); await click("save");
+    await click("demo");
+    // Wrap a nested gain, select its new sibling, undo the wrapper.
+    const nodes = page.locator("#tree button");
+    const lane = await nodes.nth(1).getAttribute("id");
+    await nodes.nth(2).click();
+    await click("append");
+    await nodes.nth(4).click();
+    await click("undo");
+    assert.equal(await focus(),lane);
+    await nodes.first().click();
+    await click("save");
     const session = await page.inputValue("#text");
     await click("swap"); await click("load");
     await click("save");
